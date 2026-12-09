@@ -15,13 +15,13 @@ type rowView struct {
 }
 
 type failureView struct {
-	Invariant       string
-	Detail          string
-	Trigger         string
-	OriginalOrders  int
-	MinimalOrders   int
-	MinimalFaults   int
-	Command         string
+	Invariant      string
+	Detail         string
+	Trigger        string
+	OriginalOrders int
+	MinimalOrders  int
+	MinimalFaults  int
+	Command        string
 }
 
 type pageView struct {

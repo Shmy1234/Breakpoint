@@ -18,13 +18,15 @@ const (
 	Fraud         = "fraud"
 )
 
-const (
-	epochNanos     int64 = 1_700_000_000_000_000_000
-	callCostNanos  int64 = 1_000_000
-	timeoutNanos   int64 = 1_000_000_000
-	maxAttempts          = 2
-	singleAttempt        = 1
-)
+const epochNanos int64 = 1_700_000_000_000_000_000
+
+const callCostNanos int64 = 1_000_000
+
+const timeoutNanos int64 = 1_000_000_000
+
+const maxAttempts = 2
+
+const singleAttempt = 1
 
 var (
 	errInjected    = errors.New("injected error")

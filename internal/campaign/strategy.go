@@ -21,14 +21,17 @@ const (
 	Exhaustive Strategy = "exhaustive"
 )
 
-const (
-	ownerWeight          = 3
-	nonIdempotentWeight  = 2
-	mutatingWeight       = 1
-	callCountCap         = 999
-	scoreScale           = 1000
-	randomSourceConstant = 0x5bd1e995
-)
+const ownerWeight = 3
+
+const nonIdempotentWeight = 2
+
+const mutatingWeight = 1
+
+const callCountCap = 999
+
+const scoreScale = 1000
+
+const randomSourceConstant = 0x5bd1e995
 
 func Strategies() []Strategy {
 	return []Strategy{Ranked, Random, Exhaustive}

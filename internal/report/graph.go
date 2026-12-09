@@ -2,13 +2,15 @@ package report
 
 import "breakpoint/internal/trace"
 
-const (
-	columnWidth = 200
-	rowHeight   = 70
-	margin      = 40
-	nodeWidth   = 120
-	nodeHeight  = 36
-)
+const columnWidth = 200
+
+const rowHeight = 70
+
+const margin = 40
+
+const nodeWidth = 120
+
+const nodeHeight = 36
 
 type nodeView struct {
 	Name string
@@ -18,13 +20,13 @@ type nodeView struct {
 }
 
 type edgeView struct {
-	FromX int
-	FromY int
-	ToX   int
-	ToY   int
+	FromX  int
+	FromY  int
+	ToX    int
+	ToY    int
 	LabelX int
 	LabelY int
-	Calls int
+	Calls  int
 }
 
 type graphView struct {
@@ -67,8 +69,14 @@ func layout(graph trace.Graph) graphView {
 
 func edgeBetween(from, to nodeView, calls int) edgeView {
 	fromX, toX := from.X+nodeWidth, to.X
+	midY := (from.MidY + to.MidY) / 2
 	return edgeView{
-		FromX: fromX, FromY: from.MidY, ToX: toX, ToY: to.MidY,
-		LabelX: (fromX + toX) / 2, LabelY: (from.MidY+to.MidY)/2 - 4, Calls: calls,
+		FromX:  fromX,
+		FromY:  from.MidY,
+		ToX:    toX,
+		ToY:    to.MidY,
+		LabelX: (fromX + toX) / 2,
+		LabelY: midY - 4,
+		Calls:  calls,
 	}
 }
