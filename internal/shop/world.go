@@ -65,7 +65,7 @@ func newWorld(plan fault.Plan) *world {
 	return &world{
 		plan:    plan,
 		down:    map[string]bool{},
-		stock:   map[string]int{"widget": 3, "gadget": 4, "gizmo": 2},
+		stock:   map[string]int{"widget": 3, "gadget": 3, "gizmo": 3},
 		charges: map[string]int{},
 		shipped: map[string]bool{},
 	}

@@ -93,7 +93,7 @@ func TestHarmlessFaultsKeepOrdersCorrect(t *testing.T) {
 }
 
 func TestOutOfStockOrderIsRejectedNotFailed(t *testing.T) {
-	outcome := mustRun(t, scenario.Scenario{Orders: singleOrder("gizmo", 3)})
+	outcome := mustRun(t, scenario.Scenario{Orders: singleOrder("gizmo", 4)})
 	if outcome.Results[0].Status != StatusRejected || outcome.Charges["o1"] != 0 {
 		t.Errorf("outcome %+v", outcome)
 	}

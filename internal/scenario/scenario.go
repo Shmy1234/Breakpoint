@@ -33,7 +33,7 @@ func Generate(seed uint64, count int) []Order {
 	for i := range orders {
 		orders[i] = Order{
 			ID:  "o" + strconv.Itoa(i+1),
-			SKU: skus[source.IntN(len(skus))],
+			SKU: skus[i%len(skus)],
 			Qty: 1 + source.IntN(2),
 		}
 	}

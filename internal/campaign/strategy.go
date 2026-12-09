@@ -5,6 +5,7 @@ import (
 	"math/rand/v2"
 	"slices"
 	"sort"
+	"strings"
 
 	"breakpoint/internal/fault"
 	"breakpoint/internal/invariant"
@@ -50,8 +51,14 @@ func Order(strategy Strategy, graph trace.Graph, seed uint64) []fault.Fault {
 	case Random:
 		return shuffled(catalogue, seed)
 	default:
-		return catalogue
+		return alphabetical(catalogue)
 	}
+}
+
+func alphabetical(faults []fault.Fault) []fault.Fault {
+	result := slices.Clone(faults)
+	slices.SortFunc(result, func(a, b fault.Fault) int { return strings.Compare(a.String(), b.String()) })
+	return result
 }
 
 func shuffled(faults []fault.Fault, seed uint64) []fault.Fault {

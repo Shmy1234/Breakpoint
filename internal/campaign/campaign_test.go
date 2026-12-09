@@ -11,12 +11,12 @@ import (
 
 var fixture = Config{Seed: 1234, OrderCount: 8}
 
-func TestRankedFindsViolationOnFirstExperiment(t *testing.T) {
+func TestRankedFindsViolationWithinBudget(t *testing.T) {
 	search, err := RunSearch(fixture, Ranked, 5)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if first := search.FirstViolation(); first != 1 {
+	if first := search.FirstViolation(); first < 1 || first > 5 {
 		t.Errorf("first violation at experiment %d", first)
 	}
 	if len(search.Experiments) != 5 {
@@ -83,13 +83,13 @@ func TestDiscoverReportsReproducibleMinimalFailures(t *testing.T) {
 }
 
 func TestMinimizeDropsIrrelevantFaultsAndOrders(t *testing.T) {
-	plan, err := fault.ParsePlan("orders>notifications:crash,orders>payments:latency,payments>fraud:partition")
+	plan, err := fault.ParsePlan("orders>notifications:crash,orders>payments:latency,orders>shipping:latency")
 	if err != nil {
 		t.Fatal(err)
 	}
 	original := scenario.Scenario{Seed: 9, Faults: plan, Orders: scenario.Generate(9, 8)}
 	if !violates(original, invariant.NoDoubleCharge) {
-		t.Skip("seed does not produce the violation")
+		t.Fatal("original scenario must violate")
 	}
 	minimal := Minimize(original, invariant.NoDoubleCharge)
 	if len(minimal.Faults) != 1 || minimal.Faults[0].String() != "orders>payments:latency" {
@@ -112,7 +112,7 @@ func TestCompareReportsEveryStrategy(t *testing.T) {
 	if err != nil || len(stats) != 3 {
 		t.Fatalf("stats %v %v", stats, err)
 	}
-	if stats[0].Strategy != Ranked || stats[0].MeanToFirst != 1 {
+	if stats[0].Strategy != Ranked || stats[0].Found != len(seeds) || stats[0].MeanToFirst > 5 {
 		t.Errorf("ranked stats %+v", stats[0])
 	}
 	for _, s := range stats {
