@@ -15,7 +15,7 @@ Dependencies point one way, top to bottom.
 | `internal/fault` | fault kinds, parsing, catalogue | none |
 
 ## Fault semantics
-- latency: the callee runs, the caller sees a timeout.
+- latency: the first attempt of each call runs in the callee but the caller sees a timeout; retries are answered normally.
 - error: the callee does not run, the caller sees an error.
 - partition: the request is lost, the caller sees a timeout.
 - crash: the callee runs once, then every later call to it fails.
