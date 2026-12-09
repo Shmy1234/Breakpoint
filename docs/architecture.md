@@ -4,15 +4,22 @@ Dependencies point one way, top to bottom.
 
 | Package | Responsibility | Depends on |
 |---|---|---|
-| `cmd/breakpoint` | composition root, CLI | campaign, report, scenario, shop |
+| `cmd/breakpoint` | composition root | cli |
+| `internal/cli` | commands: discover, replay, minimize, compare | campaign, report, scenario, shop, invariant, fault |
 | `internal/report` | static HTML report | campaign, trace |
 | `internal/campaign` | ranking, strategies, discovery, comparison | invariant, minimize, shop, scenario, fault, trace |
 | `internal/invariant` | business invariant checks | shop |
 | `internal/shop` | simulated reference app, fault injection, span emission | scenario, fault, trace |
+
 | `internal/scenario` | seed, fault plan, orders, repro encoding | fault |
 | `internal/minimize` | generic delta debugging | none |
-| `internal/trace` | spans and dependency graph | none |
+| `internal/trace` | spans and dependency graph | fault |
 | `internal/fault` | fault kinds, parsing, catalogue | none |
+
+## Reference app bugs (deliberate)
+- orders retries a non-idempotent charge after a timeout: double charge.
+- orders retries a non-idempotent stock decrement after a timeout: negative stock.
+- orders never refunds when shipping fails after payment: paid order not shipped.
 
 ## Fault semantics
 - latency: the first attempt of each call runs in the callee but the caller sees a timeout; retries are answered normally.
