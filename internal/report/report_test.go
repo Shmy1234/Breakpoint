@@ -1,0 +1,60 @@
+package report
+
+import (
+	"strings"
+	"testing"
+
+	"breakpoint/internal/campaign"
+)
+
+func renderFor(t *testing.T, budget int) string {
+	t.Helper()
+	result, err := campaign.Discover(campaign.Config{Seed: 1234, OrderCount: 8}, campaign.Ranked, budget)
+	if err != nil {
+		t.Fatal(err)
+	}
+	page, err := Render(result)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(page)
+}
+
+func TestReportShowsGraphCampaignAndRepro(t *testing.T) {
+	page := renderFor(t, 20)
+	for _, want := range []string{"orders", "payments", "shipping", "inventory", "simulated", "breakpoint replay -seed 1234", "no-double-charge", "<svg"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("report missing %q", want)
+		}
+	}
+}
+
+func TestReportEmptyStates(t *testing.T) {
+	page := renderFor(t, 0)
+	for _, want := range []string{"No experiments were run.", "No invariant violations found within the budget."} {
+		if !strings.Contains(page, want) {
+			t.Errorf("report missing %q", want)
+		}
+	}
+}
+
+func TestReportMarksViolatedRows(t *testing.T) {
+	if !strings.Contains(renderFor(t, 20), `class="violated"`) {
+		t.Error("no violated rows")
+	}
+}
+
+func TestLayoutPlacesCallersLeftOfCallees(t *testing.T) {
+	result, err := campaign.Discover(campaign.Config{Seed: 1, OrderCount: 4}, campaign.Exhaustive, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	view := layout(result.Search.Graph)
+	x := map[string]int{}
+	for _, node := range view.Nodes {
+		x[node.Name] = node.X
+	}
+	if !(x["client"] < x["orders"] && x["orders"] < x["payments"] && x["payments"] < x["fraud"]) {
+		t.Errorf("columns %v", x)
+	}
+}
