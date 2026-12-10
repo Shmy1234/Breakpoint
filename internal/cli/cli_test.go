@@ -19,7 +19,11 @@ func reproLines(output string) [][]string {
 	var commands [][]string
 	for _, line := range strings.Split(output, "\n") {
 		if command, found := strings.CutPrefix(strings.TrimSpace(line), "repro: "); found {
-			commands = append(commands, strings.Fields(command)[1:])
+			fields := strings.Fields(command)[1:]
+			for i := range fields {
+				fields[i] = strings.Trim(fields[i], "'")
+			}
+			commands = append(commands, fields)
 		}
 	}
 	return commands
@@ -58,6 +62,16 @@ func TestDiscoverWritesReport(t *testing.T) {
 	page, err := os.ReadFile(path)
 	if err != nil || !strings.Contains(string(page), "Breakpoint report") {
 		t.Errorf("report not written: %v", err)
+	}
+}
+
+func TestDiscoverCreatesReportParentDirectories(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "reports", "nested", "report.html")
+	if code, _, errOut := run(t, "discover", "-report", path); code != exitOK {
+		t.Fatalf("exit %d: %s", code, errOut)
+	}
+	if _, err := os.Stat(path); err != nil {
+		t.Fatal(err)
 	}
 }
 
