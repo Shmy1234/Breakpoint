@@ -58,7 +58,7 @@ func TestCommandContainsEverythingNeededToReplay(t *testing.T) {
 		t.Fatal(err)
 	}
 	command := Scenario{Seed: 9, Faults: plan, Orders: []Order{{ID: "o1", SKU: "widget", Qty: 2}}}.Command()
-	want := "breakpoint replay -seed 9 -faults orders>payments:latency -orders o1:widget:2"
+	want := "breakpoint replay -seed 9 -faults 'orders>payments:latency' -orders o1:widget:2"
 	if command != want {
 		t.Errorf("got %q want %q", command, want)
 	}
