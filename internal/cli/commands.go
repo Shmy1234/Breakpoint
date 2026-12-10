@@ -3,6 +3,7 @@ package cli
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 
 	"breakpoint/internal/campaign"
 	"breakpoint/internal/fault"
@@ -42,6 +43,9 @@ func discover(args []string, env Env) (int, error) {
 func writeReport(path string, result campaign.Result) error {
 	page, err := report.Render(result)
 	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
 	return os.WriteFile(path, page, 0o644)
@@ -122,6 +126,9 @@ func compare(args []string, env Env) (int, error) {
 	repeats := set.Int("repeats", compareRepeats, "seeds 1..repeats")
 	if err := set.Parse(args); err != nil {
 		return exitUsage, err
+	}
+	if *repeats < 1 || *repeats > 1000 {
+		return exitUsage, fmt.Errorf("repeats must be 1..1000")
 	}
 	seeds := make([]uint64, *repeats)
 	for i := range seeds {
