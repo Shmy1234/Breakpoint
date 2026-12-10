@@ -1,45 +1,44 @@
-# PROGRESS (rewrite each session; newest state only; under 60 lines)
+# PROGRESS
 
-## Current goal
-Base version v0.1 slice on branch `agent/v01-base`: draft spec, simulated checkout app, ranked fault discovery, minimizer, CLI, HTML report.
+## Current state
+Showcase and polish work is prepared on the current branch, `agent/v1-finish` (HEAD `7dffab0`). The existing uncommitted work was preserved. This run made no commits, pushes, branch changes, PRs or writes to the shared factory directory. No publication script was written or modified.
 
-## What works (written, NOT verified locally)
-Go is not installed on the authoring machine. All Go code and tests were written without compiling or formatting them. `./verify --fast` passed docs and hygiene; go-format, go-lint and go-tests could not run. CI is the first real check; expect to fix compile or gofmt errors.
+`COMMIT_PLAN.txt` records the ordered logical changes. Its first seven lines cover changes already present at session start; later lines cover this pass. The plan is present at the repository root but locally ignored by `.git/info/exclude`, which was left untouched.
 
-- `internal/fault`: kinds (latency, error, crash, partition), parsing, catalogue
-- `internal/trace`: spans, dependency graph from spans
-- `internal/scenario`: seeded workload (PCG), repro command encoding
-- `internal/shop`: in-process orders/inventory/payments/shipping/notifications/fraud app, virtual clock, fault injection, spans
-- `internal/invariant`: no double charge, stock never negative, paid orders ship
-- `internal/minimize`: generic delta debugging
-- `internal/campaign`: ranked, random, exhaustive orderings; discovery; minimization; replay check; strategy comparison
-- `internal/report`: static HTML report (graph, campaign table, repros)
-- `internal/cli`, `cmd/breakpoint`: discover, replay, minimize, compare
-- `docs/spec.md` (draft, pending owner approval), `docs/architecture.md`, `docs/adr/0001`
+## What is implemented
+- One-command seeded showcase: `go run ./cmd/breakpoint demo`. It generates a report, evidence and results, then requests a default-browser launch. `-no-open` supports headless use.
+- Trace-derived dependency graph; ranked, random and exhaustive single-fault campaigns; business invariants; minimization and deterministic replay checking.
+- Replay fault arguments are shell-quoted; invalid campaign sizes are rejected and nested output directories are created.
+- Self-contained offline snapshot at `demo/index.html`, with captured simulated evidence and results alongside it.
+- Dark/light dashboard with graph/table alternatives, experiment filters, URL state, copy feedback and empty/error states. Static evidence is available without JavaScript.
+- This pass increases small-label sizes to 12 px, enlarges button targets, adjusts narrow-screen metric sizing and adds a light print palette with printable graph/table widths. Rendered behavior is unverified.
+- Recruiter README covers the problem, workflow, architecture, one-command demo, simulated results and limits. Its graph comes from the actual captured report; `node scripts/export-graph.mjs` regenerates the standalone SVG.
+- `node scripts/check-report.mjs` checks the captured demo without Go. An optional report path checks newly generated output. It verifies inline script syntax, parity with embedded report source and modeled dark/light/print contrast.
 
-## How to run (needs Go 1.23)
-```
-go test ./...
-go run ./cmd/breakpoint discover -seed 1234 -report artifacts/report.html
-go run ./cmd/breakpoint compare -repeats 20
-go run ./cmd/breakpoint replay -seed 1234 -faults orders>payments:latency -orders o1:widget:1
-```
-`replay` and `minimize` exit 1 when an invariant is violated.
+## Current verification (measured)
+- `node scripts/check-report.mjs`: PASS for `demo/index.html`; inline JavaScript syntax, CSS/script source parity and 27 declared color pairs. Ratios are modeled from CSS, not measured from browser pixels. Evidence: `artifacts/report-check.json`.
+- `node scripts/check-report.mjs artifacts/demo/index.html`: PASS for the existing local report, with the same scope. Only its CSS was synchronized from source; the simulation was not regenerated here.
+- `node --check scripts/check-report.mjs` and `node --check scripts/export-graph.mjs`: PASS.
+- `node scripts/export-graph.mjs`: successful export; the output parses as an SVG XML document. Visual rendering is unverified.
+- Captured strategy values in `demo/evidence.json` match both the README and `demo/results.md`. This checks consistency of existing simulated evidence, not a new simulation run.
+- `git diff --check`: PASS. Commit-plan audit covers every changed/new non-ignored file. No protected paths were changed. Evidence: `artifacts/finish-check.json`.
 
-## Not verified / limits
-- Compilation, gofmt, vet, tests: unverified (no Go locally).
-- All numbers are simulated. The ranking heuristic is checked against bugs planted in the same fixture, so a ranked win is not evidence for real systems.
-- No OpenTelemetry SDK, Docker or fault proxy yet; spans are OpenTelemetry-shaped structs. Only the standard library is used, so no go.sum.
-- Acceptance tests under `acceptance/` do not exist; names proposed in the spec.
-- AGENTS.md layout and boundaries are protected and not updated; the owner should add the package layout from `docs/architecture.md`.
-- No lint config (golangci-lint) exists; `.github/` is protected and untouched.
+## Checks unavailable in this run
+Before edits, PowerShell refused to launch `./verify --fast` directly with Access is denied. Retrying through the installed Git shell produced:
 
-## Next (max 5, ordered)
-1. Owner: approve or amend `docs/spec.md`, then add acceptance tests.
-2. Fix whatever CI reports on first run.
-3. Real-process reference app with fault proxy and OpenTelemetry export.
-4. Tracing overhead and repeat/variation reporting; README with demo and architecture diagram.
-5. WCAG check of the report in `./verify --full`.
+`verify --fast: FAIL  (evidence: artifacts/verify/20261210T234356Z)`
 
-## Open questions for human
-- Real OpenTelemetry SDK and Docker Compose in the first release, or processes only?
+All five steps failed to launch tools: docs/hygiene could not find Python, formatting could not find gofmt, and lint/tests could not find Go. Following the user's override, no environment setup was attempted. Go tests, Go demo regeneration, full verification, race detection and vulnerability auditing were skipped.
+
+Historical passing logs in `artifacts/verify/20261210T185123Z` and `20261210T185139Z`, plus `artifacts/tests-final.jsonl`, remain available. The full-run environment records a different HEAD (`1111fff3d0909582278e64a2d93201e5693aa45b`); those logs do not verify this branch's final state.
+
+The browser access host is unavailable, and native Edge control was denied. Browser layout, responsive behavior, keyboard paths, clipboard, printing, default-browser launch and axe/WCAG review remain unverified. No new interaction tests were added in this pass.
+
+Known failing tests: no test failures were observed because the Go suite could not run here. Its current result is unknown; baseline verification is unavailable due to missing tools.
+
+## Scope and handoff
+- All reliability results are simulated against deliberately planted bugs; ranking uses fixture-specific invariant hints. No real-process/network faults, Docker, OpenTelemetry SDK/exporter or production performance measurements are implemented.
+- Spec approval and formal acceptance tests remain pending. Campaigns use the full bounded budget, differing from the draft early-stop requirement. This behavior was left unchanged.
+- `handoff/Breakpoint-finish-pr-body.md` contains the current review description and verification summary. `handoff/README.md` explains owner next steps.
+- The inherited publication helper and run record reference `agent/v01-base`; they were left untouched and are historical only. Do not use them for the current branch.
+- Owner next steps: review and commit the logical slices, run fast/full verification in the documented devcontainer, then complete browser and independent verification and resolve the draft-spec scope before release.
