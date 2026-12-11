@@ -13,8 +13,10 @@ const reportScript = `
     }
   };
   const themeButton = document.getElementById('theme');
+  const systemTheme = window.matchMedia('(prefers-color-scheme: light)');
   const applyTheme = () => {
-    const light = params.get('theme') === 'light';
+    const theme = params.get('theme');
+    const light = theme === 'light' || (theme !== 'dark' && systemTheme.matches);
     document.documentElement.dataset.theme = light ? 'light' : 'dark';
     themeButton.textContent = light ? 'Dark theme' : 'Light theme';
     themeButton.setAttribute('aria-label', light ? 'Switch to dark theme' : 'Switch to light theme');
@@ -97,7 +99,12 @@ const reportScript = `
   try {
     document.querySelector('main').setAttribute('aria-busy', 'true');
     applyTheme();
-    themeButton.addEventListener('click', () => { params.set('theme', params.get('theme') === 'light' ? 'dark' : 'light'); applyTheme(); updateLocation(); });
+    systemTheme.addEventListener('change', applyTheme);
+    themeButton.addEventListener('click', () => {
+      params.set('theme', document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
+      applyTheme();
+      updateLocation();
+    });
     initializeFilters();
     initializeCopy();
     document.documentElement.classList.add('enhanced');

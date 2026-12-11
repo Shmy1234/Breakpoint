@@ -34,7 +34,7 @@ function experiment(fault, invariant) {
   };
 }
 
-function start({ query = '', clipboard, empty = false } = {}) {
+function start({ query = '', clipboard, empty = false, lightSystem = false } = {}) {
   const ids = ['interactive-error', 'theme', 'search', 'violations-only', 'reset-filter',
     'experiment-region', 'filter-empty', 'filter-status', 'repro-0', 'copy-status-0'];
   const controls = Object.fromEntries(ids.map(id => [id, control()]));
@@ -61,7 +61,12 @@ function start({ query = '', clipboard, empty = false } = {}) {
     documentElement: root,
     createRange: () => ({ selectNodeContents(node) { copySelected.node = node; } }),
   };
-  const window = { getSelection: () => ({ removeAllRanges() {}, addRange() {} }) };
+  const systemTheme = control();
+  systemTheme.matches = lightSystem;
+  const window = {
+    getSelection: () => ({ removeAllRanges() {}, addRange() {} }),
+    matchMedia: () => systemTheme,
+  };
   const history = {
     replaceState(state, title, url) {
       changes.push(url);
@@ -69,8 +74,21 @@ function start({ query = '', clipboard, empty = false } = {}) {
     },
   };
   runInNewContext(script, { document, window, history, location, navigator: { clipboard }, URLSearchParams });
-  return { controls, copy, copySelected, location, main, root, rows, changes };
+  return { controls, copy, copySelected, location, main, root, rows, changes, systemTheme };
 }
+
+test('the report follows system appearance until the theme button sets a URL override', () => {
+  const { controls, location, root, systemTheme } = start({ lightSystem: true, empty: true });
+  assert.equal(root.dataset.theme, 'light');
+  assert.equal(location.search, '');
+  systemTheme.matches = false;
+  systemTheme.fire('change');
+  assert.equal(root.dataset.theme, 'dark');
+  controls.theme.fire('click');
+  systemTheme.fire('change');
+  assert.equal(root.dataset.theme, 'light');
+  assert.equal(location.search, '?theme=light');
+});
 
 test('initial URL restores theme, search terms and violation filtering', () => {
   const { controls, location, main, root, rows, changes } = start({
