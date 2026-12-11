@@ -64,7 +64,7 @@ sh scripts/results.sh
 
 Windows PowerShell: `powershell -File scripts/results.ps1`, or run `go run ./cmd/breakpoint demo -no-open` directly if script execution is restricted.
 
-These scripts regenerate `artifacts/demo/index.html`, `evidence.json` and `results.md`. JSON includes the baseline spans, campaign, minimized cases and comparison aggregates. Refresh the checked-in snapshot with `sh scripts/results.sh -out demo`. Default discovery uses seed 1234, eight orders and a full single-fault budget. Baselines use seeds 1 through 20, eight orders per seed and five experiments per strategy per seed.
+These scripts regenerate `artifacts/demo/index.html`, `evidence.json` and `results.md`. JSON includes the baseline spans, campaign, minimized cases and comparison aggregates. Refresh the checked-in snapshot with `sh scripts/results.sh -out demo`. Default discovery uses seed 1234, 8 orders and runs 20 of the 20 budgeted experiments. Baselines use seeds 1 through 20, 8 orders per seed and 5 experiments per strategy per seed.
 
 | Strategy | Runs with failure (simulated) | Mean experiments to first (simulated) | Mean distinct invariants/run (simulated) |
 |---|---:|---:|---:|
@@ -72,7 +72,7 @@ These scripts regenerate `artifacts/demo/index.html`, `evidence.json` and `resul
 | random | 19/20 | 2.21 | 1.60 |
 | exhaustive | 20/20 | 3.00 | 1.00 |
 
-The mean to first includes runs that found a failure only; random missed in one run. All three discovered invariant cases in the default full campaign reduce from eight orders to one order and one fault **in simulation**. The output scripts produced these values; they are not production measurements.
+The mean to first includes runs that found a failure. The random strategy missed in 1 run. All 3 discovered cases reduce from 8 orders to 1 order and 1 fault **in simulation**.
 
 Ranking uses hints about the same fixture's invariant owners and planted bugs. These results show the lab working and do not establish a general advantage over random search.
 
