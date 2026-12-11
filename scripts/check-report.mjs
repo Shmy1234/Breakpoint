@@ -40,14 +40,18 @@ export function checkStructure(html) {
   element(html, 'nav', ['aria-label="Report sections"']);
   element(html, 'button', ['id="theme"', 'type="button"', 'aria-label="Switch to light theme"']);
   if (ids.includes('graph-svg-title')) {
+    element(html, 'label', ['for="service"']);
+    element(html, 'select', ['id="service"', 'aria-controls="dependency-diagram dependency-table"']);
     element(html, 'svg', ['role="img"', 'aria-labelledby="graph-svg-title graph-svg-desc"']);
     element(html, 'div', ['tabindex="0"', 'role="region"', 'aria-label="Scrollable dependency diagram"']);
     assert.match(html, /<summary>Read dependencies as a table<\/summary>/);
   }
   if (ids.includes('experiments')) {
     element(html, 'label', ['for="search"']);
+    element(html, 'label', ['for="fault-kind"']);
     element(html, 'label', ['for="violations-only"']);
     element(html, 'input', ['id="search"', 'type="search"', 'aria-controls="experiment-region"']);
+    element(html, 'select', ['id="fault-kind"', 'aria-controls="experiment-region"']);
     element(html, 'input', ['id="violations-only"', 'type="checkbox"']);
     element(html, 'div', ['id="experiment-region"', 'tabindex="0"', 'role="region"']);
     element(html, 'button', ['id="reset-filter"', 'type="button"']);
@@ -102,15 +106,17 @@ const luminance = hex => {
 };
 
 const pairs = [
-  ['text', 'panel', 4.5], ['muted', 'panel', 4.5], ['accent', 'panel', 4.5],
-  ['text', 'bg', 4.5], ['muted', 'bg', 4.5], ['accent', 'bg', 4.5],
+  ['text', 'panel', 4.5], ['muted', 'panel', 4.5], ['accent', 'panel', 4.5], ['warning', 'panel', 4.5],
+  ['text', 'bg', 4.5], ['muted', 'bg', 4.5], ['accent', 'bg', 4.5], ['warning', 'bg', 4.5],
   ['text', 'raised', 4.5], ['muted', 'raised', 4.5],
+  ['text', 'inset', 4.5], ['muted', 'inset', 4.5],
+  ['text', 'warning-bg', 4.5],
   ['danger', 'danger-bg', 4.5], ['success', 'success-bg', 4.5],
 ];
 
 const interactivePairs = [
-  ['accent-ink', 'accent', 4.5], ['control', 'panel', 3],
-  ['control', 'bg', 3], ['control', 'raised', 3], ['accent', 'raised', 3],
+  ['accent-ink', 'accent', 4.5], ['text', 'selection', 4.5], ['accent', 'selection', 4.5],
+  ['control', 'panel', 3], ['control', 'bg', 3], ['control', 'raised', 3], ['accent', 'raised', 3],
 ];
 
 export function checkContrast(html) {
