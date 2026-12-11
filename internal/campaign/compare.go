@@ -9,6 +9,9 @@ type Stats struct {
 }
 
 func Compare(cfg Config, budget int, seeds []uint64) ([]Stats, error) {
+	if err := validateBounds(cfg, budget); err != nil {
+		return nil, err
+	}
 	var all []Stats
 	for _, strategy := range Strategies() {
 		stats, err := compareStrategy(cfg, strategy, budget, seeds)

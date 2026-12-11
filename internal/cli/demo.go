@@ -26,7 +26,7 @@ func demo(args []string, env Env) (int, error) {
 	directory := set.String("out", "artifacts/demo", "directory for report and simulation evidence")
 	noOpen := set.Bool("no-open", false, "generate files without launching the browser")
 	seed := set.Uint64("seed", seedDefault(env), "checkout workload seed")
-	if err := set.Parse(args); err != nil {
+	if err := parseFlags(set, args); err != nil {
 		return exitUsage, err
 	}
 	fmt.Fprintln(env.Out, "Running seeded checkout, fault discovery and baselines (simulated)...")

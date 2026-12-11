@@ -11,8 +11,9 @@ import (
 )
 
 type Config struct {
-	Seed       uint64
-	OrderCount int
+	Seed        uint64
+	OrderCount  int
+	StopOnFirst bool `json:"StopOnFirst,omitempty"`
 }
 
 type Experiment struct {
@@ -36,9 +37,22 @@ func (e Experiment) Violated() bool {
 	return len(e.Violations) > 0
 }
 
+func validateBounds(cfg Config, budget int) error {
+	if cfg.OrderCount < 0 || cfg.OrderCount > 10000 {
+		return fmt.Errorf("orders must be 0..10000")
+	}
+	if budget < 0 {
+		return fmt.Errorf("budget must be nonnegative")
+	}
+	return nil
+}
+
 func RunSearch(cfg Config, strategy Strategy, budget int) (Search, error) {
-	if cfg.OrderCount < 0 || cfg.OrderCount > 10000 || budget < 0 {
-		return Search{}, fmt.Errorf("orders must be 0..10000 and budget must be nonnegative")
+	if err := validateBounds(cfg, budget); err != nil {
+		return Search{}, err
+	}
+	if _, err := ParseStrategy(string(strategy)); err != nil {
+		return Search{}, err
 	}
 	base := cfg.Baseline()
 	baseline, err := shop.Run(base)
@@ -47,7 +61,7 @@ func RunSearch(cfg Config, strategy Strategy, budget int) (Search, error) {
 	}
 	graph := trace.BuildGraph(baseline.Spans)
 	ordered := Order(strategy, graph, cfg.Seed)
-	ordered = ordered[:max(0, min(budget, len(ordered)))]
+	ordered = ordered[:min(budget, len(ordered))]
 	search := Search{Config: cfg, Strategy: strategy, Budget: budget, Graph: graph}
 	for _, f := range ordered {
 		experiment := base
@@ -56,7 +70,11 @@ func RunSearch(cfg Config, strategy Strategy, budget int) (Search, error) {
 		if err != nil {
 			return Search{}, err
 		}
-		search.Experiments = append(search.Experiments, Experiment{Fault: f, Violations: invariant.Check(outcome)})
+		entry := Experiment{Fault: f, Violations: invariant.Check(outcome)}
+		search.Experiments = append(search.Experiments, entry)
+		if cfg.StopOnFirst && entry.Violated() {
+			break
+		}
 	}
 	return search, nil
 }

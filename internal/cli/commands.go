@@ -19,15 +19,16 @@ func discover(args []string, env Env) (int, error) {
 	orders := set.Int("orders", defaultOrderCount, "orders in the workload")
 	strategyName := set.String("strategy", string(campaign.Ranked), "ranked, random or exhaustive")
 	budget := set.Int("budget", defaultBudget, "maximum experiments")
+	stopOnFirst := set.Bool("stop-on-first", false, "stop after the first experiment that violates an invariant")
 	reportPath := set.String("report", "", "write a static HTML report to this path")
-	if err := set.Parse(args); err != nil {
+	if err := parseFlags(set, args); err != nil {
 		return exitUsage, err
 	}
 	strategy, err := campaign.ParseStrategy(*strategyName)
 	if err != nil {
 		return exitUsage, err
 	}
-	result, err := campaign.Discover(campaign.Config{Seed: *seed, OrderCount: *orders}, strategy, *budget)
+	result, err := campaign.Discover(campaign.Config{Seed: *seed, OrderCount: *orders, StopOnFirst: *stopOnFirst}, strategy, *budget)
 	if err != nil {
 		return exitUsage, err
 	}
@@ -65,7 +66,7 @@ func bindScenarioFlags(name string, env Env) (scenarioFlags, func(args []string)
 		orders: set.String("orders", "", "comma separated id:sku:qty"),
 	}
 	return bound, func(args []string) (scenario.Scenario, error) {
-		if err := set.Parse(args); err != nil {
+		if err := parseFlags(set, args); err != nil {
 			return scenario.Scenario{}, err
 		}
 		plan, err := fault.ParsePlan(*bound.faults)
@@ -124,7 +125,7 @@ func compare(args []string, env Env) (int, error) {
 	orders := set.Int("orders", defaultOrderCount, "orders in the workload")
 	budget := set.Int("budget", compareBudget, "experiments per strategy and seed")
 	repeats := set.Int("repeats", compareRepeats, "seeds 1..repeats")
-	if err := set.Parse(args); err != nil {
+	if err := parseFlags(set, args); err != nil {
 		return exitUsage, err
 	}
 	if *repeats < 1 || *repeats > 1000 {

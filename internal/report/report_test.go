@@ -44,6 +44,36 @@ func TestReportMarksViolatedRows(t *testing.T) {
 	}
 }
 
+func TestReportDescribesEarlyStop(t *testing.T) {
+	cfg := campaign.Config{Seed: 1234, OrderCount: 8, StopOnFirst: true}
+	result, err := campaign.Discover(cfg, campaign.Ranked, 20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	page, err := Render(result)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(page), "Discovery stops at the first experiment") {
+		t.Error("early-stop policy is missing from the report")
+	}
+}
+
+func TestReportProvidesKeyboardTargetsAndNames(t *testing.T) {
+	page := renderFor(t, 20)
+	for _, want := range []string{
+		`class="skip" href="#overview"`,
+		`<main id="overview" tabindex="-1">`,
+		`<nav class="nav" aria-label="Report sections">`,
+		`tabindex="0" role="region" aria-label="Scrollable dependency diagram"`,
+		`<summary>Read dependencies as a table</summary>`,
+	} {
+		if !strings.Contains(page, want) {
+			t.Errorf("report missing %s", want)
+		}
+	}
+}
+
 func TestLayoutPlacesCallersLeftOfCallees(t *testing.T) {
 	result, err := campaign.Discover(campaign.Config{Seed: 1, OrderCount: 4}, campaign.Exhaustive, 1)
 	if err != nil {

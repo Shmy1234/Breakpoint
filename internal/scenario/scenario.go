@@ -51,12 +51,35 @@ func ParseOrders(text string) ([]Order, error) {
 			return nil, fmt.Errorf("order %q: want id:sku:qty", part)
 		}
 		qty, err := strconv.Atoi(fields[2])
-		if err != nil || qty < 1 {
+		if err != nil {
 			return nil, fmt.Errorf("order %q: quantity must be a positive integer", part)
 		}
 		orders = append(orders, Order{ID: fields[0], SKU: fields[1], Qty: qty})
 	}
+	if err := ValidateOrders(orders); err != nil {
+		return nil, err
+	}
 	return orders, nil
+}
+
+func ValidateOrders(orders []Order) error {
+	seen := make(map[string]bool, len(orders))
+	for _, order := range orders {
+		if strings.TrimSpace(order.ID) == "" || strings.TrimSpace(order.SKU) == "" {
+			return fmt.Errorf("order %q: id and sku must be nonblank", order)
+		}
+		if strings.ContainsAny(order.ID, ",:") || strings.ContainsAny(order.SKU, ",:") {
+			return fmt.Errorf("order %q: id and sku cannot contain commas or colons", order)
+		}
+		if order.Qty < 1 {
+			return fmt.Errorf("order %q: quantity must be a positive integer", order)
+		}
+		if seen[order.ID] {
+			return fmt.Errorf("duplicate order id %q", order.ID)
+		}
+		seen[order.ID] = true
+	}
+	return nil
 }
 
 func OrdersString(orders []Order) string {
@@ -70,10 +93,22 @@ func OrdersString(orders []Order) string {
 func (s Scenario) Command() string {
 	parts := []string{"breakpoint", "replay", "-seed", strconv.FormatUint(s.Seed, 10)}
 	if len(s.Faults) > 0 {
-		parts = append(parts, "-faults", "'"+s.Faults.String()+"'")
+		parts = append(parts, "-faults", quoteShellArg(s.Faults.String()))
 	}
 	if len(s.Orders) > 0 {
-		parts = append(parts, "-orders", OrdersString(s.Orders))
+		orders := OrdersString(s.Orders)
+		if strings.ContainsFunc(orders, needsShellQuote) {
+			orders = quoteShellArg(orders)
+		}
+		parts = append(parts, "-orders", orders)
 	}
 	return strings.Join(parts, " ")
+}
+
+func quoteShellArg(value string) string {
+	return "'" + strings.ReplaceAll(value, "'", "'\"'\"'") + "'"
+}
+
+func needsShellQuote(r rune) bool {
+	return !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || strings.ContainsRune("_.-,:", r))
 }

@@ -107,6 +107,22 @@ func TestFaultsOutsideReferenceAppAreRefused(t *testing.T) {
 	}
 }
 
+func TestRunRejectsInvalidOrdersBeforeExecuting(t *testing.T) {
+	tests := [][]scenario.Order{
+		singleOrder("widget", -1),
+		singleOrder("", 1),
+		{{ID: "", SKU: "widget", Qty: 1}},
+		{{ID: "o,1", SKU: "widget", Qty: 1}},
+		append(singleOrder("widget", 1), singleOrder("gadget", 1)...),
+	}
+	for _, orders := range tests {
+		outcome, err := Run(scenario.Scenario{Orders: orders})
+		if err == nil || len(outcome.Spans) != 0 {
+			t.Errorf("invalid orders executed: %v, %v", orders, err)
+		}
+	}
+}
+
 func TestSpansFormDependencyTreePerOrder(t *testing.T) {
 	outcome := mustRun(t, scenario.Scenario{Orders: scenario.Generate(2, 3)})
 	roots := 0

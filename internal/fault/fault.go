@@ -40,16 +40,23 @@ func Parse(text string) (Fault, error) {
 		return Fault{}, fmt.Errorf("fault %q: missing kind", text)
 	}
 	caller, callee, found := strings.Cut(edgePart, ">")
-	if !found || caller == "" || callee == "" {
+	if !found || strings.TrimSpace(caller) == "" || strings.TrimSpace(callee) == "" || strings.Contains(callee, ">") {
 		return Fault{}, fmt.Errorf("fault %q: want caller>callee", text)
 	}
 	kind := Kind(kindPart)
-	for _, known := range Kinds() {
-		if known == kind {
-			return Fault{Edge: Edge{Caller: caller, Callee: callee}, Kind: kind}, nil
-		}
+	if !kind.Valid() {
+		return Fault{}, fmt.Errorf("fault %q: unknown kind %q", text, kindPart)
 	}
-	return Fault{}, fmt.Errorf("fault %q: unknown kind %q", text, kindPart)
+	return Fault{Edge: Edge{Caller: caller, Callee: callee}, Kind: kind}, nil
+}
+
+func (k Kind) Valid() bool {
+	switch k {
+	case Latency, Error, Crash, Partition:
+		return true
+	default:
+		return false
+	}
 }
 
 func ParsePlan(text string) (Plan, error) {
