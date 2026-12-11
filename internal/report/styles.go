@@ -12,7 +12,7 @@ button,a,input,summary{-webkit-tap-highlight-color:transparent}
 button,summary{cursor:pointer}
 button{min-height:40px;padding:8px 12px;border:1px solid var(--control);border-radius:6px;background:var(--raised);color:var(--text)}
 button:hover{border-color:var(--muted)}
-button:disabled{cursor:wait}
+button[aria-disabled="true"]{cursor:wait}
 button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
 h1,h2,h3,p,figure{margin:0}
 h1{font-size:clamp(34px,4.7vw,62px);font-weight:650;letter-spacing:-.05em;line-height:1.08;margin-bottom:18px}

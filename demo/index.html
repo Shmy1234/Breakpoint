@@ -17,7 +17,7 @@ button,a,input,summary{-webkit-tap-highlight-color:transparent}
 button,summary{cursor:pointer}
 button{min-height:40px;padding:8px 12px;border:1px solid var(--control);border-radius:6px;background:var(--raised);color:var(--text)}
 button:hover{border-color:var(--muted)}
-button:disabled{cursor:wait}
+button[aria-disabled="true"]{cursor:wait}
 button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
 h1,h2,h3,p,figure{margin:0}
 h1{font-size:clamp(34px,4.7vw,62px);font-weight:650;letter-spacing:-.05em;line-height:1.08;margin-bottom:18px}
@@ -182,9 +182,9 @@ footer .brand{font-size:14px}
 <section id="reproductions" aria-labelledby="repro-title">
 <div class="section-head"><div><h2 id="repro-title">Minimized reproductions</h2></div><span class="badge">Deterministic replay checked</span></div>
 <p class="muted">Each case is minimized and replayed before it is reported. Run commands from the repository root; exit code 1 means the invariant violation reproduced.</p>
-<div class="failure-grid"><article class="panel failure"><div class="section-head"><span class="verdict danger">Invariant violated</span><span class="mono muted">CASE 01</span></div><h3>stock-never-negative</h3><p>A stock decrement completes before a timeout. Retrying the mutation reserves the same units twice and can drive stock below zero.</p><dl><div><dt>Trigger</dt><dd class="mono">orders&gt;inventory:latency</dd></div><div><dt>Workload reduction (simulated)</dt><dd>8 &rarr; 1 orders &middot; 1 fault</dd></div></dl><details><summary>Original observed evidence</summary><p>stock of gadget is -1</p></details><div class="command-head"><span>Minimal reproduction</span><button type="button" data-copy="repro-0" data-enhance>Copy command</button></div><pre><code id="repro-0" tabindex="0">go run ./cmd/breakpoint replay -seed 1234 -faults &#39;orders&gt;inventory:latency&#39; -orders o3:gizmo:2</code></pre><p class="copy-status muted" role="status" aria-live="polite"></p></article>
-<article class="panel failure"><div class="section-head"><span class="verdict danger">Invariant violated</span><span class="mono muted">CASE 02</span></div><h3>no-double-charge</h3><p>A payment completes, but its response is lost. The caller retries a non-idempotent charge and bills the same order again.</p><dl><div><dt>Trigger</dt><dd class="mono">orders&gt;payments:latency</dd></div><div><dt>Workload reduction (simulated)</dt><dd>8 &rarr; 1 orders &middot; 1 fault</dd></div></dl><details><summary>Original observed evidence</summary><p>order o1 charged 2 times</p></details><div class="command-head"><span>Minimal reproduction</span><button type="button" data-copy="repro-1" data-enhance>Copy command</button></div><pre><code id="repro-1" tabindex="0">go run ./cmd/breakpoint replay -seed 1234 -faults &#39;orders&gt;payments:latency&#39; -orders o1:widget:1</code></pre><p class="copy-status muted" role="status" aria-live="polite"></p></article>
-<article class="panel failure"><div class="section-head"><span class="verdict danger">Invariant violated</span><span class="mono muted">CASE 03</span></div><h3>paid-orders-ship</h3><p>Payment succeeds and shipping fails. Without a refund or recovery step, a paid order never ships.</p><dl><div><dt>Trigger</dt><dd class="mono">orders&gt;payments:crash</dd></div><div><dt>Workload reduction (simulated)</dt><dd>8 &rarr; 1 orders &middot; 1 fault</dd></div></dl><details><summary>Original observed evidence</summary><p>order o1 paid but not shipped</p></details><div class="command-head"><span>Minimal reproduction</span><button type="button" data-copy="repro-2" data-enhance>Copy command</button></div><pre><code id="repro-2" tabindex="0">go run ./cmd/breakpoint replay -seed 1234 -faults &#39;orders&gt;payments:crash&#39; -orders o1:widget:1</code></pre><p class="copy-status muted" role="status" aria-live="polite"></p></article>
+<div class="failure-grid"><article class="panel failure"><div class="section-head"><span class="verdict danger">Invariant violated</span><span class="mono muted">CASE 01</span></div><h3>stock-never-negative</h3><p>A stock decrement completes before a timeout. Retrying the mutation reserves the same units twice and can drive stock below zero.</p><dl><div><dt>Trigger</dt><dd class="mono">orders&gt;inventory:latency</dd></div><div><dt>Workload reduction (simulated)</dt><dd>8 &rarr; 1 orders &middot; 1 fault</dd></div></dl><details><summary>Original observed evidence</summary><p>stock of gadget is -1</p></details><div class="command-head"><span>Minimal reproduction</span><button type="button" data-copy="repro-0" aria-describedby="copy-status-0" data-enhance>Copy command</button></div><pre><code id="repro-0" tabindex="0">go run ./cmd/breakpoint replay -seed 1234 -faults &#39;orders&gt;inventory:latency&#39; -orders o3:gizmo:2</code></pre><p id="copy-status-0" class="copy-status muted" role="status" aria-atomic="true"></p></article>
+<article class="panel failure"><div class="section-head"><span class="verdict danger">Invariant violated</span><span class="mono muted">CASE 02</span></div><h3>no-double-charge</h3><p>A payment completes, but its response is lost. The caller retries a non-idempotent charge and bills the same order again.</p><dl><div><dt>Trigger</dt><dd class="mono">orders&gt;payments:latency</dd></div><div><dt>Workload reduction (simulated)</dt><dd>8 &rarr; 1 orders &middot; 1 fault</dd></div></dl><details><summary>Original observed evidence</summary><p>order o1 charged 2 times</p></details><div class="command-head"><span>Minimal reproduction</span><button type="button" data-copy="repro-1" aria-describedby="copy-status-1" data-enhance>Copy command</button></div><pre><code id="repro-1" tabindex="0">go run ./cmd/breakpoint replay -seed 1234 -faults &#39;orders&gt;payments:latency&#39; -orders o1:widget:1</code></pre><p id="copy-status-1" class="copy-status muted" role="status" aria-atomic="true"></p></article>
+<article class="panel failure"><div class="section-head"><span class="verdict danger">Invariant violated</span><span class="mono muted">CASE 03</span></div><h3>paid-orders-ship</h3><p>Payment succeeds and shipping fails. Without a refund or recovery step, a paid order never ships.</p><dl><div><dt>Trigger</dt><dd class="mono">orders&gt;payments:crash</dd></div><div><dt>Workload reduction (simulated)</dt><dd>8 &rarr; 1 orders &middot; 1 fault</dd></div></dl><details><summary>Original observed evidence</summary><p>order o1 paid but not shipped</p></details><div class="command-head"><span>Minimal reproduction</span><button type="button" data-copy="repro-2" aria-describedby="copy-status-2" data-enhance>Copy command</button></div><pre><code id="repro-2" tabindex="0">go run ./cmd/breakpoint replay -seed 1234 -faults &#39;orders&gt;payments:crash&#39; -orders o1:widget:1</code></pre><p id="copy-status-2" class="copy-status muted" role="status" aria-atomic="true"></p></article>
 </div>
 </section>
 <section class="panel" id="comparison" aria-labelledby="comparison-title"><div class="section-head"><div><h2 id="comparison-title">Strategy comparison</h2></div><span class="badge">Simulated baselines</span></div><p class="muted">Seeds 1 through 20 &middot; 5 experiments per strategy per seed &middot; 8 orders per seed. Mean to first failure includes successful discovery runs only; misses are reported separately.</p><div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable baseline comparison"><table><caption>Strategy comparison &middot; all results simulated</caption><thead><tr><th scope="col">Strategy</th><th scope="col">Runs with a failure</th><th scope="col">Mean experiments to first</th><th scope="col">Mean distinct invariants / run</th></tr></thead><tbody><tr><th scope="row">ranked</th><td>20 / 20</td><td>1.00</td><td>2.00</td></tr><tr><th scope="row">random</th><td>19 / 20</td><td>2.21</td><td>1.60</td></tr><tr><th scope="row">exhaustive</th><td>20 / 20</td><td>3.00</td><td>1.00</td></tr></tbody></table></div><p class="notice">Ranking uses mutation and invariant-owner hints in this deliberately buggy fixture. A win here is fixture-specific evidence, not a claim about production systems.</p></section>
@@ -260,26 +260,27 @@ footer .brand{font-size:14px}
   const initializeCopy = () => {
     document.querySelectorAll('[data-copy]').forEach(button => {
       button.addEventListener('click', async () => {
+        if (button.getAttribute('aria-disabled') === 'true') return;
         const command = document.getElementById(button.dataset.copy);
-        const status = button.closest('.failure').querySelector('.copy-status');
-        button.disabled = true;
-        button.textContent = 'Copying...';
-        status.textContent = '';
+        const status = document.getElementById(button.getAttribute('aria-describedby'));
+        button.setAttribute('aria-disabled', 'true');
+        status.textContent = 'Copying command...';
         try {
           if (!navigator.clipboard) throw new Error('Clipboard unavailable');
           await navigator.clipboard.writeText(command.textContent.trim());
-          status.textContent = 'Command copied. Run it from the repository root; exit 1 confirms the failure.';
+          status.textContent = 'Command copied.';
         } catch (error) {
           command.focus();
           const selection = window.getSelection();
-          const range = document.createRange();
-          range.selectNodeContents(command);
-          selection.removeAllRanges();
-          selection.addRange(range);
-          status.textContent = 'Clipboard unavailable. The command is selected; copy it manually.';
+          if (selection) {
+            const range = document.createRange();
+            range.selectNodeContents(command);
+            selection.removeAllRanges();
+            selection.addRange(range);
+          }
+          status.textContent = selection ? 'Clipboard unavailable. Copy the selected command manually.' : 'Clipboard unavailable. Select and copy the command manually.';
         } finally {
-          button.disabled = false;
-          button.textContent = 'Copy command';
+          button.removeAttribute('aria-disabled');
         }
       });
     });

@@ -69,26 +69,27 @@ const reportScript = `
   const initializeCopy = () => {
     document.querySelectorAll('[data-copy]').forEach(button => {
       button.addEventListener('click', async () => {
+        if (button.getAttribute('aria-disabled') === 'true') return;
         const command = document.getElementById(button.dataset.copy);
-        const status = button.closest('.failure').querySelector('.copy-status');
-        button.disabled = true;
-        button.textContent = 'Copying...';
-        status.textContent = '';
+        const status = document.getElementById(button.getAttribute('aria-describedby'));
+        button.setAttribute('aria-disabled', 'true');
+        status.textContent = 'Copying command...';
         try {
           if (!navigator.clipboard) throw new Error('Clipboard unavailable');
           await navigator.clipboard.writeText(command.textContent.trim());
-          status.textContent = 'Command copied. Run it from the repository root; exit 1 confirms the failure.';
+          status.textContent = 'Command copied.';
         } catch (error) {
           command.focus();
           const selection = window.getSelection();
-          const range = document.createRange();
-          range.selectNodeContents(command);
-          selection.removeAllRanges();
-          selection.addRange(range);
-          status.textContent = 'Clipboard unavailable. The command is selected; copy it manually.';
+          if (selection) {
+            const range = document.createRange();
+            range.selectNodeContents(command);
+            selection.removeAllRanges();
+            selection.addRange(range);
+          }
+          status.textContent = selection ? 'Clipboard unavailable. Copy the selected command manually.' : 'Clipboard unavailable. Select and copy the command manually.';
         } finally {
-          button.disabled = false;
-          button.textContent = 'Copy command';
+          button.removeAttribute('aria-disabled');
         }
       });
     });
