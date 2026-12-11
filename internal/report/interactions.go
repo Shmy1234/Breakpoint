@@ -21,9 +21,40 @@ const reportScript = `
     themeButton.textContent = light ? 'Dark theme' : 'Light theme';
     themeButton.setAttribute('aria-label', light ? 'Switch to dark theme' : 'Switch to light theme');
   };
+  const initializeGraph = () => {
+    const service = document.getElementById('service');
+    if (!service) return;
+    const nodes = Array.from(document.querySelectorAll('#dependency-diagram [data-service]'));
+    const edges = Array.from(document.querySelectorAll('#dependency-diagram [data-caller]'));
+    const tableRows = Array.from(document.querySelectorAll('#dependency-table tbody tr'));
+    const setSelected = (element, active) => {
+      if (element.classList && typeof element.classList.toggle === 'function') {
+        element.classList.toggle('selected', active);
+      }
+    };
+    const applyService = () => {
+      const selected = service.value;
+      nodes.forEach(node => setSelected(node, Boolean(selected) && node.dataset.service === selected));
+      edges.forEach(edge => setSelected(edge, Boolean(selected) && (edge.dataset.caller === selected || edge.dataset.callee === selected)));
+      tableRows.forEach(row => setSelected(row, Boolean(selected) && (row.dataset.caller === selected || row.dataset.callee === selected)));
+      if (selected) params.set('service', selected); else params.delete('service');
+      updateLocation();
+    };
+    const initial = params.get('service') || '';
+    if (nodes.some(node => node.dataset.service === initial)) service.value = initial;
+    service.addEventListener('change', applyService);
+    nodes.forEach(node => {
+      node.addEventListener('click', () => {
+        service.value = service.value === node.dataset.service ? '' : node.dataset.service;
+        applyService();
+      });
+    });
+    applyService();
+  };
   const initializeFilters = () => {
     const search = document.getElementById('search');
     if (!search) return;
+    const faultKind = document.getElementById('fault-kind');
     const only = document.getElementById('violations-only');
     const rows = Array.from(document.querySelectorAll('#experiments tbody tr'));
     const reset = document.getElementById('reset-filter');
@@ -33,24 +64,33 @@ const reportScript = `
     const apply = () => {
       const query = search.value.trim();
       const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+      const kind = faultKind ? faultKind.value : '';
       let visible = 0;
       rows.forEach(row => {
         const fault = row.cells[1].textContent;
         const invariants = row.dataset.violated === 'true' ? row.cells[3].textContent : '';
         const searchable = (fault + ' ' + invariants).toLowerCase();
-        row.hidden = (only.checked && row.dataset.violated !== 'true') || !terms.every(term => searchable.includes(term));
+        row.hidden = (only.checked && row.dataset.violated !== 'true') ||
+          (kind !== '' && row.dataset.kind !== kind) ||
+          !terms.every(term => searchable.includes(term));
         if (!row.hidden) visible++;
       });
       empty.hidden = visible !== 0;
       region.hidden = visible === 0;
-      reset.hidden = search.value === '' && !only.checked;
+      reset.hidden = search.value === '' && !only.checked && kind === '';
       const message = visible + ' of ' + rows.length + ' simulated experiments';
       if (message !== status.textContent) status.textContent = message;
       if (query) params.set('q', query); else params.delete('q');
+      if (kind) params.set('kind', kind); else params.delete('kind');
       if (only.checked) params.set('violated', '1'); else params.delete('violated');
       updateLocation();
     };
     search.value = params.get('q') || '';
+    if (faultKind) {
+      const initialKind = params.get('kind') || '';
+      if (rows.some(row => row.dataset.kind === initialKind)) faultKind.value = initialKind;
+      faultKind.addEventListener('change', apply);
+    }
     only.checked = params.get('violated') === '1';
     search.addEventListener('input', apply);
     only.addEventListener('change', apply);
@@ -63,6 +103,7 @@ const reportScript = `
     reset.addEventListener('click', () => {
       search.focus();
       search.value = '';
+      if (faultKind) faultKind.value = '';
       only.checked = false;
       apply();
     });
@@ -105,6 +146,7 @@ const reportScript = `
       applyTheme();
       updateLocation();
     });
+    initializeGraph();
     initializeFilters();
     initializeCopy();
     document.documentElement.classList.add('enhanced');
