@@ -3,8 +3,10 @@ package report
 import (
 	"bytes"
 	"html/template"
+	"strings"
 
 	"breakpoint/internal/campaign"
+	"breakpoint/internal/fault"
 )
 
 type rowView struct {
@@ -22,28 +24,38 @@ type failureView struct {
 	MinimalOrders  int
 	MinimalFaults  int
 	Command        string
+	Explanation    string
+	Number         int
 }
 
 type pageView struct {
-	Strategy       string
-	Seed           uint64
-	Budget         int
-	OrderCount     int
-	FirstViolation int
-	Graph          graphView
-	Rows           []rowView
-	Failures       []failureView
+	Strategy        string
+	Seed            uint64
+	Budget          int
+	OrderCount      int
+	FirstViolation  int
+	Graph           graphView
+	Rows            []rowView
+	Failures        []failureView
+	ExperimentCount int
+	CandidateCount  int
+	ServiceCount    int
+	Comparison      []campaign.Stats
+	CompareBudget   int
 }
 
 func buildView(result campaign.Result) pageView {
 	search := result.Search
 	view := pageView{
-		Strategy:       string(search.Strategy),
-		Seed:           search.Config.Seed,
-		Budget:         search.Budget,
-		OrderCount:     search.Config.OrderCount,
-		FirstViolation: search.FirstViolation(),
-		Graph:          layout(search.Graph),
+		Strategy:        string(search.Strategy),
+		Seed:            search.Config.Seed,
+		Budget:          search.Budget,
+		OrderCount:      search.Config.OrderCount,
+		FirstViolation:  search.FirstViolation(),
+		Graph:           layout(search.Graph),
+		ExperimentCount: len(search.Experiments),
+		CandidateCount:  len(search.Graph.InternalEdges("client")) * len(fault.Kinds()),
+		ServiceCount:    len(search.Graph.Services),
 	}
 	for i, experiment := range search.Experiments {
 		view.Rows = append(view.Rows, rowView{
@@ -53,18 +65,24 @@ func buildView(result campaign.Result) pageView {
 			Violated:   experiment.Violated(),
 		})
 	}
-	for _, failure := range result.Failures {
-		view.Failures = append(view.Failures, failureView{
-			Invariant:      failure.Invariant,
-			Detail:         failure.Detail,
-			Trigger:        failure.Trigger.String(),
-			OriginalOrders: len(failure.Original.Orders),
-			MinimalOrders:  len(failure.Minimal.Orders),
-			MinimalFaults:  len(failure.Minimal.Faults),
-			Command:        failure.Command,
-		})
+	for i, failure := range result.Failures {
+		view.Failures = append(view.Failures, viewFailure(failure, i+1))
 	}
 	return view
+}
+
+func viewFailure(failure campaign.Failure, number int) failureView {
+	return failureView{
+		Invariant:      failure.Invariant,
+		Detail:         failure.Detail,
+		Trigger:        failure.Trigger.String(),
+		OriginalOrders: len(failure.Original.Orders),
+		MinimalOrders:  len(failure.Minimal.Orders),
+		MinimalFaults:  len(failure.Minimal.Faults),
+		Command:        strings.Replace(failure.Command, "breakpoint ", "go run ./cmd/breakpoint ", 1),
+		Explanation:    explanation(failure.Invariant),
+		Number:         number,
+	}
 }
 
 func violationNames(experiment campaign.Experiment) string {
@@ -79,12 +97,32 @@ func violationNames(experiment campaign.Experiment) string {
 }
 
 func Render(result campaign.Result) ([]byte, error) {
+	return renderPage(buildView(result))
+}
+
+func RenderWithComparison(result campaign.Result, stats []campaign.Stats, budget int) ([]byte, error) {
+	view := buildView(result)
+	view.Comparison = stats
+	view.CompareBudget = budget
+	return renderPage(view)
+}
+
+func explanation(name string) string {
+	explanations := map[string]string{
+		"no-double-charge":     "A payment completes, but its response is lost. The caller retries a non-idempotent charge and bills the same order again.",
+		"stock-never-negative": "A stock decrement completes before a timeout. Retrying the mutation reserves the same units twice and can drive stock below zero.",
+		"paid-orders-ship":     "Payment succeeds and shipping fails. Without a refund or recovery step, a paid order never ships.",
+	}
+	return explanations[name]
+}
+
+func renderPage(view pageView) ([]byte, error) {
 	parsed, err := template.New("report").Parse(pageTemplate)
 	if err != nil {
 		return nil, err
 	}
 	var buffer bytes.Buffer
-	if err := parsed.Execute(&buffer, buildView(result)); err != nil {
+	if err := parsed.Execute(&buffer, view); err != nil {
 		return nil, err
 	}
 	return buffer.Bytes(), nil

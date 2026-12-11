@@ -70,7 +70,7 @@ func OrdersString(orders []Order) string {
 func (s Scenario) Command() string {
 	parts := []string{"breakpoint", "replay", "-seed", strconv.FormatUint(s.Seed, 10)}
 	if len(s.Faults) > 0 {
-		parts = append(parts, "-faults", s.Faults.String())
+		parts = append(parts, "-faults", "'"+s.Faults.String()+"'")
 	}
 	if len(s.Orders) > 0 {
 		parts = append(parts, "-orders", OrdersString(s.Orders))

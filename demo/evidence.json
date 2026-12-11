@@ -1,0 +1,1120 @@
+{
+  "kind": "simulated",
+  "campaign": {
+    "Search": {
+      "Config": {
+        "Seed": 1234,
+        "OrderCount": 8
+      },
+      "Strategy": "ranked",
+      "Budget": 20,
+      "Graph": {
+        "Services": [
+          "client",
+          "fraud",
+          "inventory",
+          "notifications",
+          "orders",
+          "payments",
+          "shipping"
+        ],
+        "Edges": [
+          {
+            "Caller": "client",
+            "Callee": "orders",
+            "Calls": 8,
+            "Failures": 0,
+            "Mutates": true,
+            "Idempotent": false
+          },
+          {
+            "Caller": "orders",
+            "Callee": "inventory",
+            "Calls": 13,
+            "Failures": 0,
+            "Mutates": true,
+            "Idempotent": false
+          },
+          {
+            "Caller": "orders",
+            "Callee": "notifications",
+            "Calls": 5,
+            "Failures": 0,
+            "Mutates": true,
+            "Idempotent": false
+          },
+          {
+            "Caller": "orders",
+            "Callee": "payments",
+            "Calls": 5,
+            "Failures": 0,
+            "Mutates": true,
+            "Idempotent": false
+          },
+          {
+            "Caller": "orders",
+            "Callee": "shipping",
+            "Calls": 5,
+            "Failures": 0,
+            "Mutates": true,
+            "Idempotent": true
+          },
+          {
+            "Caller": "payments",
+            "Callee": "fraud",
+            "Calls": 5,
+            "Failures": 0,
+            "Mutates": false,
+            "Idempotent": true
+          }
+        ]
+      },
+      "Experiments": [
+        {
+          "Fault": {
+            "Caller": "orders",
+            "Callee": "inventory",
+            "Kind": "latency"
+          },
+          "Violations": [
+            {
+              "Invariant": "stock-never-negative",
+              "Detail": "stock of gadget is -1"
+            },
+            {
+              "Invariant": "stock-never-negative",
+              "Detail": "stock of gizmo is -1"
+            }
+          ]
+        },
+        {
+          "Fault": {
+            "Caller": "orders",
+            "Callee": "inventory",
+            "Kind": "crash"
+          },
+          "Violations": null
+        },
+        {
+          "Fault": {
+            "Caller": "orders",
+            "Callee": "inventory",
+            "Kind": "error"
+          },
+          "Violations": null
+        },
+        {
+          "Fault": {
+            "Caller": "orders",
+            "Callee": "inventory",
+            "Kind": "partition"
+          },
+          "Violations": null
+        },
+        {
+          "Fault": {
+            "Caller": "orders",
+            "Callee": "payments",
+            "Kind": "latency"
+          },
+          "Violations": [
+            {
+              "Invariant": "no-double-charge",
+              "Detail": "order o1 charged 2 times"
+            },
+            {
+              "Invariant": "no-double-charge",
+              "Detail": "order o2 charged 2 times"
+            },
+            {
+              "Invariant": "no-double-charge",
+              "Detail": "order o3 charged 2 times"
+            },
+            {
+              "Invariant": "no-double-charge",
+              "Detail": "order o4 charged 2 times"
+            },
+            {
+              "Invariant": "no-double-charge",
+              "Detail": "order o5 charged 2 times"
+            }
+          ]
+        },
+        {
+          "Fault": {
+            "Caller": "orders",
+            "Callee": "payments",
+            "Kind": "crash"
+          },
+          "Violations": [
+            {
+              "Invariant": "paid-orders-ship",
+              "Detail": "order o1 paid but not shipped"
+            }
+          ]
+        },
+        {
+          "Fault": {
+            "Caller": "orders",
+            "Callee": "payments",
+            "Kind": "error"
+          },
+          "Violations": null
+        },
+        {
+          "Fault": {
+            "Caller": "orders",
+            "Callee": "payments",
+            "Kind": "partition"
+          },
+          "Violations": null
+        },
+        {
+          "Fault": {
+            "Caller": "orders",
+            "Callee": "shipping",
+            "Kind": "latency"
+          },
+          "Violations": null
+        },
+        {
+          "Fault": {
+            "Caller": "orders",
+            "Callee": "shipping",
+            "Kind": "crash"
+          },
+          "Violations": [
+            {
+              "Invariant": "paid-orders-ship",
+              "Detail": "order o2 paid but not shipped"
+            },
+            {
+              "Invariant": "paid-orders-ship",
+              "Detail": "order o3 paid but not shipped"
+            },
+            {
+              "Invariant": "paid-orders-ship",
+              "Detail": "order o4 paid but not shipped"
+            },
+            {
+              "Invariant": "paid-orders-ship",
+              "Detail": "order o5 paid but not shipped"
+            }
+          ]
+        },
+        {
+          "Fault": {
+            "Caller": "orders",
+            "Callee": "shipping",
+            "Kind": "error"
+          },
+          "Violations": [
+            {
+              "Invariant": "paid-orders-ship",
+              "Detail": "order o1 paid but not shipped"
+            },
+            {
+              "Invariant": "paid-orders-ship",
+              "Detail": "order o2 paid but not shipped"
+            },
+            {
+              "Invariant": "paid-orders-ship",
+              "Detail": "order o3 paid but not shipped"
+            },
+            {
+              "Invariant": "paid-orders-ship",
+              "Detail": "order o4 paid but not shipped"
+            },
+            {
+              "Invariant": "paid-orders-ship",
+              "Detail": "order o5 paid but not shipped"
+            }
+          ]
+        },
+        {
+          "Fault": {
+            "Caller": "orders",
+            "Callee": "shipping",
+            "Kind": "partition"
+          },
+          "Violations": [
+            {
+              "Invariant": "paid-orders-ship",
+              "Detail": "order o1 paid but not shipped"
+            },
+            {
+              "Invariant": "paid-orders-ship",
+              "Detail": "order o2 paid but not shipped"
+            },
+            {
+              "Invariant": "paid-orders-ship",
+              "Detail": "order o3 paid but not shipped"
+            },
+            {
+              "Invariant": "paid-orders-ship",
+              "Detail": "order o4 paid but not shipped"
+            },
+            {
+              "Invariant": "paid-orders-ship",
+              "Detail": "order o5 paid but not shipped"
+            }
+          ]
+        },
+        {
+          "Fault": {
+            "Caller": "orders",
+            "Callee": "notifications",
+            "Kind": "latency"
+          },
+          "Violations": null
+        },
+        {
+          "Fault": {
+            "Caller": "orders",
+            "Callee": "notifications",
+            "Kind": "crash"
+          },
+          "Violations": null
+        },
+        {
+          "Fault": {
+            "Caller": "orders",
+            "Callee": "notifications",
+            "Kind": "error"
+          },
+          "Violations": null
+        },
+        {
+          "Fault": {
+            "Caller": "orders",
+            "Callee": "notifications",
+            "Kind": "partition"
+          },
+          "Violations": null
+        },
+        {
+          "Fault": {
+            "Caller": "payments",
+            "Callee": "fraud",
+            "Kind": "error"
+          },
+          "Violations": null
+        },
+        {
+          "Fault": {
+            "Caller": "payments",
+            "Callee": "fraud",
+            "Kind": "partition"
+          },
+          "Violations": null
+        },
+        {
+          "Fault": {
+            "Caller": "payments",
+            "Callee": "fraud",
+            "Kind": "latency"
+          },
+          "Violations": null
+        },
+        {
+          "Fault": {
+            "Caller": "payments",
+            "Callee": "fraud",
+            "Kind": "crash"
+          },
+          "Violations": null
+        }
+      ]
+    },
+    "Failures": [
+      {
+        "Invariant": "stock-never-negative",
+        "Detail": "stock of gadget is -1",
+        "Trigger": {
+          "Caller": "orders",
+          "Callee": "inventory",
+          "Kind": "latency"
+        },
+        "Original": {
+          "Seed": 1234,
+          "Faults": [
+            {
+              "Caller": "orders",
+              "Callee": "inventory",
+              "Kind": "latency"
+            }
+          ],
+          "Orders": [
+            {
+              "ID": "o1",
+              "SKU": "widget",
+              "Qty": 1
+            },
+            {
+              "ID": "o2",
+              "SKU": "gadget",
+              "Qty": 2
+            },
+            {
+              "ID": "o3",
+              "SKU": "gizmo",
+              "Qty": 2
+            },
+            {
+              "ID": "o4",
+              "SKU": "widget",
+              "Qty": 2
+            },
+            {
+              "ID": "o5",
+              "SKU": "gadget",
+              "Qty": 1
+            },
+            {
+              "ID": "o6",
+              "SKU": "gizmo",
+              "Qty": 2
+            },
+            {
+              "ID": "o7",
+              "SKU": "widget",
+              "Qty": 2
+            },
+            {
+              "ID": "o8",
+              "SKU": "gadget",
+              "Qty": 2
+            }
+          ]
+        },
+        "Minimal": {
+          "Seed": 1234,
+          "Faults": [
+            {
+              "Caller": "orders",
+              "Callee": "inventory",
+              "Kind": "latency"
+            }
+          ],
+          "Orders": [
+            {
+              "ID": "o3",
+              "SKU": "gizmo",
+              "Qty": 2
+            }
+          ]
+        },
+        "Command": "breakpoint replay -seed 1234 -faults 'orders\u003einventory:latency' -orders o3:gizmo:2"
+      },
+      {
+        "Invariant": "no-double-charge",
+        "Detail": "order o1 charged 2 times",
+        "Trigger": {
+          "Caller": "orders",
+          "Callee": "payments",
+          "Kind": "latency"
+        },
+        "Original": {
+          "Seed": 1234,
+          "Faults": [
+            {
+              "Caller": "orders",
+              "Callee": "payments",
+              "Kind": "latency"
+            }
+          ],
+          "Orders": [
+            {
+              "ID": "o1",
+              "SKU": "widget",
+              "Qty": 1
+            },
+            {
+              "ID": "o2",
+              "SKU": "gadget",
+              "Qty": 2
+            },
+            {
+              "ID": "o3",
+              "SKU": "gizmo",
+              "Qty": 2
+            },
+            {
+              "ID": "o4",
+              "SKU": "widget",
+              "Qty": 2
+            },
+            {
+              "ID": "o5",
+              "SKU": "gadget",
+              "Qty": 1
+            },
+            {
+              "ID": "o6",
+              "SKU": "gizmo",
+              "Qty": 2
+            },
+            {
+              "ID": "o7",
+              "SKU": "widget",
+              "Qty": 2
+            },
+            {
+              "ID": "o8",
+              "SKU": "gadget",
+              "Qty": 2
+            }
+          ]
+        },
+        "Minimal": {
+          "Seed": 1234,
+          "Faults": [
+            {
+              "Caller": "orders",
+              "Callee": "payments",
+              "Kind": "latency"
+            }
+          ],
+          "Orders": [
+            {
+              "ID": "o1",
+              "SKU": "widget",
+              "Qty": 1
+            }
+          ]
+        },
+        "Command": "breakpoint replay -seed 1234 -faults 'orders\u003epayments:latency' -orders o1:widget:1"
+      },
+      {
+        "Invariant": "paid-orders-ship",
+        "Detail": "order o1 paid but not shipped",
+        "Trigger": {
+          "Caller": "orders",
+          "Callee": "payments",
+          "Kind": "crash"
+        },
+        "Original": {
+          "Seed": 1234,
+          "Faults": [
+            {
+              "Caller": "orders",
+              "Callee": "payments",
+              "Kind": "crash"
+            }
+          ],
+          "Orders": [
+            {
+              "ID": "o1",
+              "SKU": "widget",
+              "Qty": 1
+            },
+            {
+              "ID": "o2",
+              "SKU": "gadget",
+              "Qty": 2
+            },
+            {
+              "ID": "o3",
+              "SKU": "gizmo",
+              "Qty": 2
+            },
+            {
+              "ID": "o4",
+              "SKU": "widget",
+              "Qty": 2
+            },
+            {
+              "ID": "o5",
+              "SKU": "gadget",
+              "Qty": 1
+            },
+            {
+              "ID": "o6",
+              "SKU": "gizmo",
+              "Qty": 2
+            },
+            {
+              "ID": "o7",
+              "SKU": "widget",
+              "Qty": 2
+            },
+            {
+              "ID": "o8",
+              "SKU": "gadget",
+              "Qty": 2
+            }
+          ]
+        },
+        "Minimal": {
+          "Seed": 1234,
+          "Faults": [
+            {
+              "Caller": "orders",
+              "Callee": "payments",
+              "Kind": "crash"
+            }
+          ],
+          "Orders": [
+            {
+              "ID": "o1",
+              "SKU": "widget",
+              "Qty": 1
+            }
+          ]
+        },
+        "Command": "breakpoint replay -seed 1234 -faults 'orders\u003epayments:crash' -orders o1:widget:1"
+      }
+    ]
+  },
+  "comparison": [
+    {
+      "Strategy": "ranked",
+      "Seeds": 20,
+      "Found": 20,
+      "MeanToFirst": 1,
+      "MeanDistinct": 2
+    },
+    {
+      "Strategy": "random",
+      "Seeds": 20,
+      "Found": 19,
+      "MeanToFirst": 2.210526315789474,
+      "MeanDistinct": 1.6
+    },
+    {
+      "Strategy": "exhaustive",
+      "Seeds": 20,
+      "Found": 20,
+      "MeanToFirst": 3,
+      "MeanDistinct": 1
+    }
+  ],
+  "comparisonBudget": 5,
+  "baselineSpans": [
+    {
+      "traceId": "1",
+      "spanId": "0000000000000002",
+      "parentSpanId": "0000000000000001",
+      "caller": "orders",
+      "callee": "inventory",
+      "name": "CheckStock",
+      "startTimeUnixNano": 1700000000001000000,
+      "durationNano": 1000000,
+      "mutates": false,
+      "idempotent": true,
+      "status": "ok"
+    },
+    {
+      "traceId": "1",
+      "spanId": "0000000000000003",
+      "parentSpanId": "0000000000000001",
+      "caller": "orders",
+      "callee": "inventory",
+      "name": "DecrementStock",
+      "startTimeUnixNano": 1700000000002000000,
+      "durationNano": 1000000,
+      "mutates": true,
+      "idempotent": false,
+      "status": "ok"
+    },
+    {
+      "traceId": "1",
+      "spanId": "0000000000000005",
+      "parentSpanId": "0000000000000004",
+      "caller": "payments",
+      "callee": "fraud",
+      "name": "ScoreOrder",
+      "startTimeUnixNano": 1700000000004000000,
+      "durationNano": 1000000,
+      "mutates": false,
+      "idempotent": true,
+      "status": "ok"
+    },
+    {
+      "traceId": "1",
+      "spanId": "0000000000000004",
+      "parentSpanId": "0000000000000001",
+      "caller": "orders",
+      "callee": "payments",
+      "name": "Charge",
+      "startTimeUnixNano": 1700000000003000000,
+      "durationNano": 2000000,
+      "mutates": true,
+      "idempotent": false,
+      "status": "ok"
+    },
+    {
+      "traceId": "1",
+      "spanId": "0000000000000006",
+      "parentSpanId": "0000000000000001",
+      "caller": "orders",
+      "callee": "shipping",
+      "name": "Ship",
+      "startTimeUnixNano": 1700000000005000000,
+      "durationNano": 1000000,
+      "mutates": true,
+      "idempotent": true,
+      "status": "ok"
+    },
+    {
+      "traceId": "1",
+      "spanId": "0000000000000007",
+      "parentSpanId": "0000000000000001",
+      "caller": "orders",
+      "callee": "notifications",
+      "name": "SendReceipt",
+      "startTimeUnixNano": 1700000000006000000,
+      "durationNano": 1000000,
+      "mutates": true,
+      "idempotent": false,
+      "status": "ok"
+    },
+    {
+      "traceId": "1",
+      "spanId": "0000000000000001",
+      "caller": "client",
+      "callee": "orders",
+      "name": "PlaceOrder",
+      "startTimeUnixNano": 1700000000000000000,
+      "durationNano": 7000000,
+      "mutates": true,
+      "idempotent": false,
+      "status": "ok"
+    },
+    {
+      "traceId": "2",
+      "spanId": "0000000000000009",
+      "parentSpanId": "0000000000000008",
+      "caller": "orders",
+      "callee": "inventory",
+      "name": "CheckStock",
+      "startTimeUnixNano": 1700000000008000000,
+      "durationNano": 1000000,
+      "mutates": false,
+      "idempotent": true,
+      "status": "ok"
+    },
+    {
+      "traceId": "2",
+      "spanId": "000000000000000a",
+      "parentSpanId": "0000000000000008",
+      "caller": "orders",
+      "callee": "inventory",
+      "name": "DecrementStock",
+      "startTimeUnixNano": 1700000000009000000,
+      "durationNano": 1000000,
+      "mutates": true,
+      "idempotent": false,
+      "status": "ok"
+    },
+    {
+      "traceId": "2",
+      "spanId": "000000000000000c",
+      "parentSpanId": "000000000000000b",
+      "caller": "payments",
+      "callee": "fraud",
+      "name": "ScoreOrder",
+      "startTimeUnixNano": 1700000000011000000,
+      "durationNano": 1000000,
+      "mutates": false,
+      "idempotent": true,
+      "status": "ok"
+    },
+    {
+      "traceId": "2",
+      "spanId": "000000000000000b",
+      "parentSpanId": "0000000000000008",
+      "caller": "orders",
+      "callee": "payments",
+      "name": "Charge",
+      "startTimeUnixNano": 1700000000010000000,
+      "durationNano": 2000000,
+      "mutates": true,
+      "idempotent": false,
+      "status": "ok"
+    },
+    {
+      "traceId": "2",
+      "spanId": "000000000000000d",
+      "parentSpanId": "0000000000000008",
+      "caller": "orders",
+      "callee": "shipping",
+      "name": "Ship",
+      "startTimeUnixNano": 1700000000012000000,
+      "durationNano": 1000000,
+      "mutates": true,
+      "idempotent": true,
+      "status": "ok"
+    },
+    {
+      "traceId": "2",
+      "spanId": "000000000000000e",
+      "parentSpanId": "0000000000000008",
+      "caller": "orders",
+      "callee": "notifications",
+      "name": "SendReceipt",
+      "startTimeUnixNano": 1700000000013000000,
+      "durationNano": 1000000,
+      "mutates": true,
+      "idempotent": false,
+      "status": "ok"
+    },
+    {
+      "traceId": "2",
+      "spanId": "0000000000000008",
+      "caller": "client",
+      "callee": "orders",
+      "name": "PlaceOrder",
+      "startTimeUnixNano": 1700000000007000000,
+      "durationNano": 7000000,
+      "mutates": true,
+      "idempotent": false,
+      "status": "ok"
+    },
+    {
+      "traceId": "3",
+      "spanId": "0000000000000010",
+      "parentSpanId": "000000000000000f",
+      "caller": "orders",
+      "callee": "inventory",
+      "name": "CheckStock",
+      "startTimeUnixNano": 1700000000015000000,
+      "durationNano": 1000000,
+      "mutates": false,
+      "idempotent": true,
+      "status": "ok"
+    },
+    {
+      "traceId": "3",
+      "spanId": "0000000000000011",
+      "parentSpanId": "000000000000000f",
+      "caller": "orders",
+      "callee": "inventory",
+      "name": "DecrementStock",
+      "startTimeUnixNano": 1700000000016000000,
+      "durationNano": 1000000,
+      "mutates": true,
+      "idempotent": false,
+      "status": "ok"
+    },
+    {
+      "traceId": "3",
+      "spanId": "0000000000000013",
+      "parentSpanId": "0000000000000012",
+      "caller": "payments",
+      "callee": "fraud",
+      "name": "ScoreOrder",
+      "startTimeUnixNano": 1700000000018000000,
+      "durationNano": 1000000,
+      "mutates": false,
+      "idempotent": true,
+      "status": "ok"
+    },
+    {
+      "traceId": "3",
+      "spanId": "0000000000000012",
+      "parentSpanId": "000000000000000f",
+      "caller": "orders",
+      "callee": "payments",
+      "name": "Charge",
+      "startTimeUnixNano": 1700000000017000000,
+      "durationNano": 2000000,
+      "mutates": true,
+      "idempotent": false,
+      "status": "ok"
+    },
+    {
+      "traceId": "3",
+      "spanId": "0000000000000014",
+      "parentSpanId": "000000000000000f",
+      "caller": "orders",
+      "callee": "shipping",
+      "name": "Ship",
+      "startTimeUnixNano": 1700000000019000000,
+      "durationNano": 1000000,
+      "mutates": true,
+      "idempotent": true,
+      "status": "ok"
+    },
+    {
+      "traceId": "3",
+      "spanId": "0000000000000015",
+      "parentSpanId": "000000000000000f",
+      "caller": "orders",
+      "callee": "notifications",
+      "name": "SendReceipt",
+      "startTimeUnixNano": 1700000000020000000,
+      "durationNano": 1000000,
+      "mutates": true,
+      "idempotent": false,
+      "status": "ok"
+    },
+    {
+      "traceId": "3",
+      "spanId": "000000000000000f",
+      "caller": "client",
+      "callee": "orders",
+      "name": "PlaceOrder",
+      "startTimeUnixNano": 1700000000014000000,
+      "durationNano": 7000000,
+      "mutates": true,
+      "idempotent": false,
+      "status": "ok"
+    },
+    {
+      "traceId": "4",
+      "spanId": "0000000000000017",
+      "parentSpanId": "0000000000000016",
+      "caller": "orders",
+      "callee": "inventory",
+      "name": "CheckStock",
+      "startTimeUnixNano": 1700000000022000000,
+      "durationNano": 1000000,
+      "mutates": false,
+      "idempotent": true,
+      "status": "ok"
+    },
+    {
+      "traceId": "4",
+      "spanId": "0000000000000018",
+      "parentSpanId": "0000000000000016",
+      "caller": "orders",
+      "callee": "inventory",
+      "name": "DecrementStock",
+      "startTimeUnixNano": 1700000000023000000,
+      "durationNano": 1000000,
+      "mutates": true,
+      "idempotent": false,
+      "status": "ok"
+    },
+    {
+      "traceId": "4",
+      "spanId": "000000000000001a",
+      "parentSpanId": "0000000000000019",
+      "caller": "payments",
+      "callee": "fraud",
+      "name": "ScoreOrder",
+      "startTimeUnixNano": 1700000000025000000,
+      "durationNano": 1000000,
+      "mutates": false,
+      "idempotent": true,
+      "status": "ok"
+    },
+    {
+      "traceId": "4",
+      "spanId": "0000000000000019",
+      "parentSpanId": "0000000000000016",
+      "caller": "orders",
+      "callee": "payments",
+      "name": "Charge",
+      "startTimeUnixNano": 1700000000024000000,
+      "durationNano": 2000000,
+      "mutates": true,
+      "idempotent": false,
+      "status": "ok"
+    },
+    {
+      "traceId": "4",
+      "spanId": "000000000000001b",
+      "parentSpanId": "0000000000000016",
+      "caller": "orders",
+      "callee": "shipping",
+      "name": "Ship",
+      "startTimeUnixNano": 1700000000026000000,
+      "durationNano": 1000000,
+      "mutates": true,
+      "idempotent": true,
+      "status": "ok"
+    },
+    {
+      "traceId": "4",
+      "spanId": "000000000000001c",
+      "parentSpanId": "0000000000000016",
+      "caller": "orders",
+      "callee": "notifications",
+      "name": "SendReceipt",
+      "startTimeUnixNano": 1700000000027000000,
+      "durationNano": 1000000,
+      "mutates": true,
+      "idempotent": false,
+      "status": "ok"
+    },
+    {
+      "traceId": "4",
+      "spanId": "0000000000000016",
+      "caller": "client",
+      "callee": "orders",
+      "name": "PlaceOrder",
+      "startTimeUnixNano": 1700000000021000000,
+      "durationNano": 7000000,
+      "mutates": true,
+      "idempotent": false,
+      "status": "ok"
+    },
+    {
+      "traceId": "5",
+      "spanId": "000000000000001e",
+      "parentSpanId": "000000000000001d",
+      "caller": "orders",
+      "callee": "inventory",
+      "name": "CheckStock",
+      "startTimeUnixNano": 1700000000029000000,
+      "durationNano": 1000000,
+      "mutates": false,
+      "idempotent": true,
+      "status": "ok"
+    },
+    {
+      "traceId": "5",
+      "spanId": "000000000000001f",
+      "parentSpanId": "000000000000001d",
+      "caller": "orders",
+      "callee": "inventory",
+      "name": "DecrementStock",
+      "startTimeUnixNano": 1700000000030000000,
+      "durationNano": 1000000,
+      "mutates": true,
+      "idempotent": false,
+      "status": "ok"
+    },
+    {
+      "traceId": "5",
+      "spanId": "0000000000000021",
+      "parentSpanId": "0000000000000020",
+      "caller": "payments",
+      "callee": "fraud",
+      "name": "ScoreOrder",
+      "startTimeUnixNano": 1700000000032000000,
+      "durationNano": 1000000,
+      "mutates": false,
+      "idempotent": true,
+      "status": "ok"
+    },
+    {
+      "traceId": "5",
+      "spanId": "0000000000000020",
+      "parentSpanId": "000000000000001d",
+      "caller": "orders",
+      "callee": "payments",
+      "name": "Charge",
+      "startTimeUnixNano": 1700000000031000000,
+      "durationNano": 2000000,
+      "mutates": true,
+      "idempotent": false,
+      "status": "ok"
+    },
+    {
+      "traceId": "5",
+      "spanId": "0000000000000022",
+      "parentSpanId": "000000000000001d",
+      "caller": "orders",
+      "callee": "shipping",
+      "name": "Ship",
+      "startTimeUnixNano": 1700000000033000000,
+      "durationNano": 1000000,
+      "mutates": true,
+      "idempotent": true,
+      "status": "ok"
+    },
+    {
+      "traceId": "5",
+      "spanId": "0000000000000023",
+      "parentSpanId": "000000000000001d",
+      "caller": "orders",
+      "callee": "notifications",
+      "name": "SendReceipt",
+      "startTimeUnixNano": 1700000000034000000,
+      "durationNano": 1000000,
+      "mutates": true,
+      "idempotent": false,
+      "status": "ok"
+    },
+    {
+      "traceId": "5",
+      "spanId": "000000000000001d",
+      "caller": "client",
+      "callee": "orders",
+      "name": "PlaceOrder",
+      "startTimeUnixNano": 1700000000028000000,
+      "durationNano": 7000000,
+      "mutates": true,
+      "idempotent": false,
+      "status": "ok"
+    },
+    {
+      "traceId": "6",
+      "spanId": "0000000000000025",
+      "parentSpanId": "0000000000000024",
+      "caller": "orders",
+      "callee": "inventory",
+      "name": "CheckStock",
+      "startTimeUnixNano": 1700000000036000000,
+      "durationNano": 1000000,
+      "mutates": false,
+      "idempotent": true,
+      "status": "ok"
+    },
+    {
+      "traceId": "6",
+      "spanId": "0000000000000024",
+      "caller": "client",
+      "callee": "orders",
+      "name": "PlaceOrder",
+      "startTimeUnixNano": 1700000000035000000,
+      "durationNano": 2000000,
+      "mutates": true,
+      "idempotent": false,
+      "status": "ok"
+    },
+    {
+      "traceId": "7",
+      "spanId": "0000000000000027",
+      "parentSpanId": "0000000000000026",
+      "caller": "orders",
+      "callee": "inventory",
+      "name": "CheckStock",
+      "startTimeUnixNano": 1700000000038000000,
+      "durationNano": 1000000,
+      "mutates": false,
+      "idempotent": true,
+      "status": "ok"
+    },
+    {
+      "traceId": "7",
+      "spanId": "0000000000000026",
+      "caller": "client",
+      "callee": "orders",
+      "name": "PlaceOrder",
+      "startTimeUnixNano": 1700000000037000000,
+      "durationNano": 2000000,
+      "mutates": true,
+      "idempotent": false,
+      "status": "ok"
+    },
+    {
+      "traceId": "8",
+      "spanId": "0000000000000029",
+      "parentSpanId": "0000000000000028",
+      "caller": "orders",
+      "callee": "inventory",
+      "name": "CheckStock",
+      "startTimeUnixNano": 1700000000040000000,
+      "durationNano": 1000000,
+      "mutates": false,
+      "idempotent": true,
+      "status": "ok"
+    },
+    {
+      "traceId": "8",
+      "spanId": "0000000000000028",
+      "caller": "client",
+      "callee": "orders",
+      "name": "PlaceOrder",
+      "startTimeUnixNano": 1700000000039000000,
+      "durationNano": 2000000,
+      "mutates": true,
+      "idempotent": false,
+      "status": "ok"
+    }
+  ]
+}

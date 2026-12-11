@@ -21,12 +21,13 @@ const (
 	exitUsage    = 2
 )
 
-const usage = "usage: breakpoint discover|replay|minimize|compare [flags]"
+const usage = "usage: breakpoint demo|discover|replay|minimize|compare [flags]"
 
 type Env struct {
 	Out    io.Writer
 	Err    io.Writer
 	Getenv func(string) string
+	Open   func(string) error
 }
 
 func Run(args []string, env Env) int {
@@ -35,6 +36,7 @@ func Run(args []string, env Env) int {
 		return exitUsage
 	}
 	commands := map[string]func([]string, Env) (int, error){
+		"demo":     demo,
 		"discover": discover,
 		"replay":   replay,
 		"minimize": minimizeCommand,

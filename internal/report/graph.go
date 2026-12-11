@@ -2,15 +2,15 @@ package report
 
 import "breakpoint/internal/trace"
 
-const columnWidth = 200
+const columnWidth = 220
 
-const rowHeight = 70
+const rowHeight = 84
 
-const margin = 40
+const margin = 24
 
-const nodeWidth = 120
+const nodeWidth = 144
 
-const nodeHeight = 36
+const nodeHeight = 44
 
 type nodeView struct {
 	Name string
@@ -27,6 +27,8 @@ type edgeView struct {
 	LabelX int
 	LabelY int
 	Calls  int
+	Caller string
+	Callee string
 }
 
 type graphView struct {
@@ -48,12 +50,18 @@ func depths(graph trace.Graph) map[string]int {
 
 func layout(graph trace.Graph) graphView {
 	depth := depths(graph)
+	counts := map[int]int{}
+	maxRows := 0
+	for _, name := range graph.Services {
+		counts[depth[name]]++
+		maxRows = max(maxRows, counts[depth[name]])
+	}
 	rows := map[int]int{}
 	positions := map[string]nodeView{}
 	view := graphView{}
 	for _, name := range graph.Services {
 		column := depth[name]
-		node := nodeView{Name: name, X: margin + column*columnWidth, Y: margin + rows[column]*rowHeight}
+		node := nodeView{Name: name, X: margin + column*columnWidth, Y: margin + rows[column]*rowHeight + (maxRows-counts[column])*rowHeight/2}
 		node.MidY = node.Y + nodeHeight/2
 		rows[column]++
 		positions[name] = node
@@ -78,5 +86,7 @@ func edgeBetween(from, to nodeView, calls int) edgeView {
 		LabelX: (fromX + toX) / 2,
 		LabelY: midY - 4,
 		Calls:  calls,
+		Caller: from.Name,
+		Callee: to.Name,
 	}
 }

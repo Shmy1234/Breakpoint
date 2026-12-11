@@ -1,6 +1,8 @@
 package campaign
 
 import (
+	"fmt"
+
 	"breakpoint/internal/fault"
 	"breakpoint/internal/invariant"
 	"breakpoint/internal/scenario"
@@ -35,6 +37,9 @@ func (e Experiment) Violated() bool {
 }
 
 func RunSearch(cfg Config, strategy Strategy, budget int) (Search, error) {
+	if cfg.OrderCount < 0 || cfg.OrderCount > 10000 || budget < 0 {
+		return Search{}, fmt.Errorf("orders must be 0..10000 and budget must be nonnegative")
+	}
 	base := cfg.Baseline()
 	baseline, err := shop.Run(base)
 	if err != nil {
