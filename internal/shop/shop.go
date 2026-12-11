@@ -37,10 +37,18 @@ func validatePlan(plan fault.Plan) error {
 	for _, edge := range AppEdges() {
 		owned[edge] = true
 	}
+	seen := make(map[fault.Edge]bool, len(plan))
 	for _, f := range plan {
 		if !owned[f.Edge] {
 			return fmt.Errorf("fault %s targets an edge outside the reference app", f)
 		}
+		if !f.Kind.Valid() {
+			return fmt.Errorf("fault %s has an unknown kind", f)
+		}
+		if seen[f.Edge] {
+			return fmt.Errorf("multiple faults target the same edge: %s>%s", f.Caller, f.Callee)
+		}
+		seen[f.Edge] = true
 	}
 	return nil
 }
