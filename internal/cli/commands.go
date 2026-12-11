@@ -19,6 +19,7 @@ func discover(args []string, env Env) (int, error) {
 	orders := set.Int("orders", defaultOrderCount, "orders in the workload")
 	strategyName := set.String("strategy", string(campaign.Ranked), "ranked, random or exhaustive")
 	budget := set.Int("budget", defaultBudget, "maximum experiments")
+	stopOnFirst := set.Bool("stop-on-first", false, "stop after the first experiment that violates an invariant")
 	reportPath := set.String("report", "", "write a static HTML report to this path")
 	if err := set.Parse(args); err != nil {
 		return exitUsage, err
@@ -27,7 +28,7 @@ func discover(args []string, env Env) (int, error) {
 	if err != nil {
 		return exitUsage, err
 	}
-	result, err := campaign.Discover(campaign.Config{Seed: *seed, OrderCount: *orders}, strategy, *budget)
+	result, err := campaign.Discover(campaign.Config{Seed: *seed, OrderCount: *orders, StopOnFirst: *stopOnFirst}, strategy, *budget)
 	if err != nil {
 		return exitUsage, err
 	}
