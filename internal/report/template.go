@@ -24,7 +24,7 @@ const pageTemplate = `<!DOCTYPE html>
 <aside class="scope"><h2>Simulation scope</h2><p>Virtual time, seeded orders and deliberately planted reliability bugs. Results describe this fixture only.</p><a class="primary" href="#reproductions">Inspect the reproductions <span aria-hidden="true">&rarr;</span></a></aside>
 </section>
 <div class="metrics" aria-label="Campaign summary, all counts simulated">
-<article><p>First invariant failure</p><strong>{{if .FirstViolation}}{{.FirstViolation}}<small> experiments</small>{{else}}&mdash;<small> not found</small>{{end}}</strong><span>Simulated &middot; within this campaign</span></article>
+<article><p>First failing experiment</p><strong>{{if .FirstViolation}}{{.FirstViolation}}{{else}}&mdash;<small> not found</small>{{end}}</strong><span>Simulated &middot; within this campaign</span></article>
 <article><p>Distinct invariant failures</p><strong>{{len .Failures}}<small> found</small></strong><span>Simulated &middot; replay-verified</span></article>
 <article><p>Fault experiments</p><strong>{{.ExperimentCount}}<small> / {{.CandidateCount}}</small></strong><span>Simulated &middot; single-fault catalogue</span></article>
 <article><p>Trace-derived services</p><strong>{{.ServiceCount}}<small> nodes</small></strong><span>Simulated &middot; includes client entry</span></article>
