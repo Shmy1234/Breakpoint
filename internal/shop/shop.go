@@ -49,6 +49,9 @@ func Run(s scenario.Scenario) (Outcome, error) {
 	if err := validatePlan(s.Faults); err != nil {
 		return Outcome{}, err
 	}
+	if err := scenario.ValidateOrders(s.Orders); err != nil {
+		return Outcome{}, err
+	}
 	w := newWorld(s.Faults)
 	results := make([]OrderResult, len(s.Orders))
 	for i, order := range s.Orders {

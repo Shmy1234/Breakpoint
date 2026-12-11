@@ -45,7 +45,7 @@ func TestOrdersRoundTrip(t *testing.T) {
 }
 
 func TestParseOrdersRejectsMalformed(t *testing.T) {
-	for _, text := range []string{"o1:widget", "o1:widget:x", "o1:widget:0", "o1:widget:1:2"} {
+	for _, text := range []string{"o1:widget", "o1:widget:x", "o1:widget:0", "o1:widget:1:2", ":widget:1", "o1: :1", "o1:widget:1,o1:gadget:2"} {
 		if _, err := ParseOrders(text); err == nil {
 			t.Errorf("expected error for %q", text)
 		}
