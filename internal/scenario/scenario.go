@@ -93,10 +93,22 @@ func OrdersString(orders []Order) string {
 func (s Scenario) Command() string {
 	parts := []string{"breakpoint", "replay", "-seed", strconv.FormatUint(s.Seed, 10)}
 	if len(s.Faults) > 0 {
-		parts = append(parts, "-faults", "'"+s.Faults.String()+"'")
+		parts = append(parts, "-faults", quoteShellArg(s.Faults.String()))
 	}
 	if len(s.Orders) > 0 {
-		parts = append(parts, "-orders", OrdersString(s.Orders))
+		orders := OrdersString(s.Orders)
+		if strings.ContainsFunc(orders, needsShellQuote) {
+			orders = quoteShellArg(orders)
+		}
+		parts = append(parts, "-orders", orders)
 	}
 	return strings.Join(parts, " ")
+}
+
+func quoteShellArg(value string) string {
+	return "'" + strings.ReplaceAll(value, "'", "'\"'\"'") + "'"
+}
+
+func needsShellQuote(r rune) bool {
+	return !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || strings.ContainsRune("_.-,:", r))
 }

@@ -66,3 +66,12 @@ func TestCommandContainsEverythingNeededToReplay(t *testing.T) {
 		t.Error("empty plan should omit -faults")
 	}
 }
+
+func TestCommandQuotesComplexReplayOrders(t *testing.T) {
+	order := Order{ID: "o'ne $id", SKU: "widget", Qty: 1}
+	command := Scenario{Orders: []Order{order}}.Command()
+	want := "breakpoint replay -seed 0 -orders 'o'\"'\"'ne $id:widget:1'"
+	if command != want {
+		t.Errorf("got %q want %q", command, want)
+	}
+}
