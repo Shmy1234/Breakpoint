@@ -34,6 +34,7 @@ type pageView struct {
 	Budget          int
 	OrderCount      int
 	FirstViolation  int
+	StopOnFirst     bool
 	Graph           graphView
 	Rows            []rowView
 	Failures        []failureView
@@ -52,6 +53,7 @@ func buildView(result campaign.Result) pageView {
 		Budget:          search.Budget,
 		OrderCount:      search.Config.OrderCount,
 		FirstViolation:  search.FirstViolation(),
+		StopOnFirst:     search.Config.StopOnFirst,
 		Graph:           layout(search.Graph),
 		ExperimentCount: len(search.Experiments),
 		CandidateCount:  len(search.Graph.InternalEdges("client")) * len(fault.Kinds()),

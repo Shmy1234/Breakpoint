@@ -48,7 +48,7 @@ const pageTemplate = `<!DOCTYPE html>
 </section>
 <section class="panel" id="campaign" aria-labelledby="campaign-title">
 <div class="section-head"><div><p class="eyebrow">02 / Explore</p><h2 id="campaign-title">Fault campaign</h2></div><span class="badge">{{.Strategy}} strategy</span></div>
-<p class="muted">Every row is an isolated experiment against the same seeded workload. The campaign uses its budget to find distinct failures; first discovery is recorded separately.</p>
+<p class="muted">Every row is an isolated experiment against the same seeded workload. {{if .StopOnFirst}}Discovery stops at the first experiment that violates an invariant or when the budget is spent.{{else}}The campaign uses its budget to find distinct failures. First discovery is recorded separately.{{end}}</p>
 {{if .Rows}}
 <div class="filters" data-enhance><label for="search">Filter fault or invariant<input id="search" type="search" placeholder="Try payments or latency" autocomplete="off"></label><label class="check"><input id="violations-only" type="checkbox">Violations only</label><p id="filter-status" class="muted" role="status" aria-live="polite"></p></div>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable fault experiments"><table id="experiments"><caption>Fault experiments &middot; all outcomes simulated</caption><thead><tr><th scope="col">Experiment</th><th scope="col">Injected fault</th><th scope="col">Outcome</th><th scope="col">Violated invariants</th></tr></thead><tbody>
