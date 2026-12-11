@@ -11,8 +11,9 @@ import (
 )
 
 type Config struct {
-	Seed       uint64
-	OrderCount int
+	Seed        uint64
+	OrderCount  int
+	StopOnFirst bool `json:"StopOnFirst,omitempty"`
 }
 
 type Experiment struct {
@@ -56,7 +57,11 @@ func RunSearch(cfg Config, strategy Strategy, budget int) (Search, error) {
 		if err != nil {
 			return Search{}, err
 		}
-		search.Experiments = append(search.Experiments, Experiment{Fault: f, Violations: invariant.Check(outcome)})
+		entry := Experiment{Fault: f, Violations: invariant.Check(outcome)}
+		search.Experiments = append(search.Experiments, entry)
+		if cfg.StopOnFirst && entry.Violated() {
+			break
+		}
 	}
 	return search, nil
 }
