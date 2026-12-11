@@ -9,6 +9,32 @@ import (
 	"testing"
 )
 
+func TestCheckedInDemoMatchesGeneratedArtifacts(t *testing.T) {
+	evidence, err := runDemo(defaultSeed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	generated := t.TempDir()
+	if _, err := saveDemo(generated, evidence); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"index.html", "evidence.json", "results.md"} {
+		t.Run(name, func(t *testing.T) {
+			want, err := os.ReadFile(filepath.Join(generated, name))
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := os.ReadFile(filepath.Join("..", "..", "demo", name))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !bytes.Equal(bytes.ReplaceAll(got, []byte("\r\n"), []byte("\n")), want) {
+				t.Fatal("checked-in demo differs from regenerated output")
+			}
+		})
+	}
+}
+
 func TestDemoWritesDeterministicReportAndSimulationEvidence(t *testing.T) {
 	first, second := filepath.Join(t.TempDir(), "demo"), filepath.Join(t.TempDir(), "demo")
 	for _, directory := range []string{first, second} {
