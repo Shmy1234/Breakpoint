@@ -7,7 +7,10 @@ const reportScript = `
   const announceError = message => { errorBox.textContent = message; errorBox.hidden = false; };
   const updateLocation = () => {
     const query = params.toString();
-    history.replaceState(null, '', location.pathname + (query ? '?' + query : '') + location.hash);
+    const search = query ? '?' + query : '';
+    if (search !== location.search) {
+      history.replaceState(null, '', location.pathname + search + location.hash);
+    }
   };
   const themeButton = document.getElementById('theme');
   const applyTheme = () => {
@@ -21,17 +24,27 @@ const reportScript = `
     if (!search) return;
     const only = document.getElementById('violations-only');
     const rows = Array.from(document.querySelectorAll('#experiments tbody tr'));
+    const reset = document.getElementById('reset-filter');
+    const region = document.getElementById('experiment-region');
+    const empty = document.getElementById('filter-empty');
+    const status = document.getElementById('filter-status');
     const apply = () => {
-      const query = search.value.trim().toLowerCase();
+      const query = search.value.trim();
+      const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
       let visible = 0;
       rows.forEach(row => {
-        row.hidden = !row.textContent.toLowerCase().includes(query) || (only.checked && row.dataset.violated !== 'true');
+        const fault = row.cells[1].textContent;
+        const invariants = row.dataset.violated === 'true' ? row.cells[3].textContent : '';
+        const searchable = (fault + ' ' + invariants).toLowerCase();
+        row.hidden = (only.checked && row.dataset.violated !== 'true') || !terms.every(term => searchable.includes(term));
         if (!row.hidden) visible++;
       });
-      document.getElementById('filter-empty').hidden = visible !== 0;
-      document.getElementById('experiments').hidden = visible === 0;
-      document.getElementById('filter-status').textContent = visible + ' of ' + rows.length + ' simulated experiments';
-      if (query) params.set('q', search.value); else params.delete('q');
+      empty.hidden = visible !== 0;
+      region.hidden = visible === 0;
+      reset.hidden = search.value === '' && !only.checked;
+      const message = visible + ' of ' + rows.length + ' simulated experiments';
+      if (message !== status.textContent) status.textContent = message;
+      if (query) params.set('q', query); else params.delete('q');
       if (only.checked) params.set('violated', '1'); else params.delete('violated');
       updateLocation();
     };
@@ -39,7 +52,18 @@ const reportScript = `
     only.checked = params.get('violated') === '1';
     search.addEventListener('input', apply);
     only.addEventListener('change', apply);
-    document.getElementById('reset-filter').addEventListener('click', () => { search.value = ''; only.checked = false; apply(); search.focus(); });
+    search.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || search.value === '') return;
+      event.preventDefault();
+      search.value = '';
+      apply();
+    });
+    reset.addEventListener('click', () => {
+      search.focus();
+      search.value = '';
+      only.checked = false;
+      apply();
+    });
     apply();
   };
   const initializeCopy = () => {
