@@ -1,22 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="graph-svg-title graph-svg-desc" viewBox="0 0 852 344" width="852" height="344"><style>:root{color-scheme:dark;--bg:#0b1017;--panel:#121b26;--raised:#182332;--text:#edf2f8;--muted:#a7b5c7;--line:#354359;--control:#73869f;--accent:#fb923c;--accent-ink:#181009;--success:#9bd8b1;--danger:#ffb1b8;--danger-bg:#3d242e;--success-bg:#1c3229;--font:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
-g rect{fill:var(--raised);stroke:var(--line)}
-line,marker path{stroke:var(--muted);stroke-width:1.5}
-text{fill:var(--text);font-family:var(--mono);font-size:13px}
-.edge-label{font-size:11px;fill:var(--muted);paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
-</style><rect width="100%" height="100%" fill="var(--bg)"/>
-<title id="graph-svg-title">Simulated checkout service dependency graph</title><desc id="graph-svg-desc">Dependencies and baseline call counts. The client calls orders, which coordinates inventory, payments, shipping and notifications. Payments calls fraud. All call counts are simulated.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="graph-svg-title graph-svg-desc" viewBox="0 0 852 344" width="852" height="344"><style>:root{color-scheme:dark;--bg:#101217;--panel:#171b23;--raised:#202632;--inset:#11161e;--text:#edf2f8;--muted:#aebacc;--line:#354154;--control:#7888a1;--accent:#8aa9f1;--accent-ink:#101b36;--accent-hover:#a8c0fa;--selection:#203354;--warning:#e4b46e;--warning-bg:#30261b;--success:#a5d7b3;--danger:#f09999;--danger-bg:#39272e;--success-bg:#203129;--grid:#283447;--font:"Segoe UI",system-ui,-apple-system,BlinkMacSystemFont,sans-serif;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+g rect{fill:var(--panel);stroke:var(--control);stroke-width:1}
+line,marker path{stroke:var(--accent);stroke-width:1.4}
+text{fill:var(--text);font:600 14px var(--mono)}
+.edge-label{font-size:12px;fill:var(--muted);paint-order:stroke;stroke:var(--inset);stroke-width:5px;stroke-linejoin:round}
+</style><rect width="100%" height="100%" fill="var(--inset)"/>
+<title id="graph-svg-title">Simulated checkout service dependency graph</title><desc id="graph-svg-desc">Directed service calls and their simulated baseline counts. All call counts are simulated.</desc>
 <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M 0 1 L 7 4 L 0 7" fill="none"></path></marker></defs>
-<g><line x1="168" y1="172" x2="244" y2="172" marker-end="url(#arrow)"></line><text class="edge-label" x="206" y="168" text-anchor="middle">8 calls</text></g>
-<g><line x1="388" y1="172" x2="464" y2="46" marker-end="url(#arrow)"></line><text class="edge-label" x="426" y="105" text-anchor="middle">13 calls</text></g>
-<g><line x1="388" y1="172" x2="464" y2="130" marker-end="url(#arrow)"></line><text class="edge-label" x="426" y="147" text-anchor="middle">5 calls</text></g>
-<g><line x1="388" y1="172" x2="464" y2="214" marker-end="url(#arrow)"></line><text class="edge-label" x="426" y="189" text-anchor="middle">5 calls</text></g>
-<g><line x1="388" y1="172" x2="464" y2="298" marker-end="url(#arrow)"></line><text class="edge-label" x="426" y="231" text-anchor="middle">5 calls</text></g>
-<g><line x1="608" y1="214" x2="684" y2="172" marker-end="url(#arrow)"></line><text class="edge-label" x="646" y="189" text-anchor="middle">5 calls</text></g>
-<g><rect x="24" y="150" width="144" height="44" rx="8"></rect><text class="node-label" x="24" y="172" dx="16" dy="5">client</text></g>
-<g><rect x="684" y="150" width="144" height="44" rx="8"></rect><text class="node-label" x="684" y="172" dx="16" dy="5">fraud</text></g>
-<g><rect x="464" y="24" width="144" height="44" rx="8"></rect><text class="node-label" x="464" y="46" dx="16" dy="5">inventory</text></g>
-<g><rect x="464" y="108" width="144" height="44" rx="8"></rect><text class="node-label" x="464" y="130" dx="16" dy="5">notifications</text></g>
-<g><rect x="244" y="150" width="144" height="44" rx="8"></rect><text class="node-label" x="244" y="172" dx="16" dy="5">orders</text></g>
-<g><rect x="464" y="192" width="144" height="44" rx="8"></rect><text class="node-label" x="464" y="214" dx="16" dy="5">payments</text></g>
-<g><rect x="464" y="276" width="144" height="44" rx="8"></rect><text class="node-label" x="464" y="298" dx="16" dy="5">shipping</text></g>
+<g data-caller="client" data-callee="orders"><line x1="168" y1="172" x2="244" y2="172" marker-end="url(#arrow)"></line><text class="edge-label" x="206" y="168" text-anchor="middle">8 calls</text></g>
+<g data-caller="orders" data-callee="inventory"><line x1="388" y1="172" x2="464" y2="46" marker-end="url(#arrow)"></line><text class="edge-label" x="426" y="105" text-anchor="middle">13 calls</text></g>
+<g data-caller="orders" data-callee="notifications"><line x1="388" y1="172" x2="464" y2="130" marker-end="url(#arrow)"></line><text class="edge-label" x="426" y="147" text-anchor="middle">5 calls</text></g>
+<g data-caller="orders" data-callee="payments"><line x1="388" y1="172" x2="464" y2="214" marker-end="url(#arrow)"></line><text class="edge-label" x="426" y="189" text-anchor="middle">5 calls</text></g>
+<g data-caller="orders" data-callee="shipping"><line x1="388" y1="172" x2="464" y2="298" marker-end="url(#arrow)"></line><text class="edge-label" x="426" y="231" text-anchor="middle">5 calls</text></g>
+<g data-caller="payments" data-callee="fraud"><line x1="608" y1="214" x2="684" y2="172" marker-end="url(#arrow)"></line><text class="edge-label" x="646" y="189" text-anchor="middle">5 calls</text></g>
+<g data-service="client"><rect x="24" y="150" width="144" height="44" rx="5"></rect><text x="24" y="172" dx="14" dy="5">client</text></g>
+<g data-service="fraud"><rect x="684" y="150" width="144" height="44" rx="5"></rect><text x="684" y="172" dx="14" dy="5">fraud</text></g>
+<g data-service="inventory"><rect x="464" y="24" width="144" height="44" rx="5"></rect><text x="464" y="46" dx="14" dy="5">inventory</text></g>
+<g data-service="notifications"><rect x="464" y="108" width="144" height="44" rx="5"></rect><text x="464" y="130" dx="14" dy="5">notifications</text></g>
+<g data-service="orders"><rect x="244" y="150" width="144" height="44" rx="5"></rect><text x="244" y="172" dx="14" dy="5">orders</text></g>
+<g data-service="payments"><rect x="464" y="192" width="144" height="44" rx="5"></rect><text x="464" y="214" dx="14" dy="5">payments</text></g>
+<g data-service="shipping"><rect x="464" y="276" width="144" height="44" rx="5"></rect><text x="464" y="298" dx="14" dy="5">shipping</text></g>
 </svg>

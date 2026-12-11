@@ -7,6 +7,15 @@ import { reportScript } from './check-report.mjs';
 const html = await readFile(new URL('../demo/index.html', import.meta.url), 'utf8');
 const script = reportScript(html);
 
+function classList() {
+  const names = new Set();
+  return {
+    add: name => names.add(name),
+    has: name => names.has(name),
+    toggle: (name, force) => (force ? names.add(name) : names.delete(name)),
+  };
+}
+
 function control() {
   const listeners = new Map();
   const attributes = new Map();
@@ -16,6 +25,7 @@ function control() {
     value: '',
     textContent: '',
     dataset: {},
+    classList: classList(),
     focused: false,
     setAttribute: (name, value) => attributes.set(name, value),
     getAttribute: name => attributes.get(name),
@@ -30,15 +40,34 @@ function experiment(fault, invariant) {
   return {
     hidden: false,
     cells: [null, { textContent: fault }, null, { textContent: invariant }],
-    dataset: { violated: String(Boolean(invariant)) },
+    dataset: { violated: String(Boolean(invariant)), kind: fault.split(':')[1] || '' },
   };
 }
 
-function start({ query = '', clipboard, empty = false } = {}) {
-  const ids = ['interactive-error', 'theme', 'search', 'violations-only', 'reset-filter',
+function graphItem(dataset) {
+  const item = control();
+  item.dataset = dataset;
+  return item;
+}
+
+function start({ query = '', clipboard, empty = false, lightSystem = false } = {}) {
+  const ids = ['interactive-error', 'theme', 'service', 'search', 'fault-kind', 'violations-only', 'reset-filter',
     'experiment-region', 'filter-empty', 'filter-status', 'repro-0', 'copy-status-0'];
   const controls = Object.fromEntries(ids.map(id => [id, control()]));
-  if (empty) delete controls.search;
+  if (empty) {
+    delete controls.search;
+    delete controls.service;
+    delete controls['fault-kind'];
+  }
+  const nodes = ['orders', 'payments', 'fraud'].map(service => graphItem({ service }));
+  const edges = [
+    graphItem({ caller: 'orders', callee: 'payments' }),
+    graphItem({ caller: 'payments', callee: 'fraud' }),
+  ];
+  const tableRows = [
+    graphItem({ caller: 'orders', callee: 'payments' }),
+    graphItem({ caller: 'payments', callee: 'fraud' }),
+  ];
   const rows = [
     experiment('orders>payments:latency', 'no-double-charge'),
     experiment('orders>payments:error', ''),
@@ -53,15 +82,27 @@ function start({ query = '', clipboard, empty = false } = {}) {
   const location = new URL('file:' + '/'.repeat(3) + 'demo/index.html' + query + '#campaign');
   const main = control();
   const changes = [];
-  const root = { dataset: {}, classList: new Set() };
+  const root = { dataset: {}, classList: classList() };
+  const queryMap = {
+    '[data-copy]': [copy],
+    '#experiments tbody tr': rows,
+    '#dependency-diagram [data-service]': nodes,
+    '#dependency-diagram [data-caller]': edges,
+    '#dependency-table tbody tr': tableRows,
+  };
   const document = {
     getElementById: id => controls[id],
     querySelector: () => main,
-    querySelectorAll: selector => selector === '[data-copy]' ? [copy] : rows,
+    querySelectorAll: selector => queryMap[selector] ?? [],
     documentElement: root,
     createRange: () => ({ selectNodeContents(node) { copySelected.node = node; } }),
   };
-  const window = { getSelection: () => ({ removeAllRanges() {}, addRange() {} }) };
+  const systemTheme = control();
+  systemTheme.matches = lightSystem;
+  const window = {
+    getSelection: () => ({ removeAllRanges() {}, addRange() {} }),
+    matchMedia: () => systemTheme,
+  };
   const history = {
     replaceState(state, title, url) {
       changes.push(url);
@@ -69,8 +110,21 @@ function start({ query = '', clipboard, empty = false } = {}) {
     },
   };
   runInNewContext(script, { document, window, history, location, navigator: { clipboard }, URLSearchParams });
-  return { controls, copy, copySelected, location, main, root, rows, changes };
+  return { controls, copy, copySelected, location, main, root, rows, nodes, edges, tableRows, changes, systemTheme };
 }
+
+test('the report follows system appearance until the theme button sets a URL override', () => {
+  const { controls, location, root, systemTheme } = start({ lightSystem: true, empty: true });
+  assert.equal(root.dataset.theme, 'light');
+  assert.equal(location.search, '');
+  systemTheme.matches = false;
+  systemTheme.fire('change');
+  assert.equal(root.dataset.theme, 'dark');
+  controls.theme.fire('click');
+  systemTheme.fire('change');
+  assert.equal(root.dataset.theme, 'light');
+  assert.equal(location.search, '?theme=light');
+});
 
 test('initial URL restores theme, search terms and violation filtering', () => {
   const { controls, location, main, root, rows, changes } = start({
@@ -149,4 +203,34 @@ test('clipboard failure focuses and selects the reproduction', async () => {
   assert.equal(controls['repro-0'].focused, true);
   assert.equal(copySelected.node, controls['repro-0']);
   assert.match(controls['copy-status-0'].textContent, /Copy the selected command manually/);
+});
+
+test('service highlight synchronizes diagram nodes, edges, dependency table and URL', () => {
+  const { controls, nodes, edges, tableRows, location } = start({ query: '?service=payments' });
+  assert.equal(controls.service.value, 'payments');
+  assert.deepEqual(nodes.map(node => node.classList.has('selected')), [false, true, false]);
+  assert.deepEqual(edges.map(edge => edge.classList.has('selected')), [true, true]);
+  assert.deepEqual(tableRows.map(row => row.classList.has('selected')), [true, true]);
+  nodes[0].fire('click');
+  assert.equal(controls.service.value, 'orders');
+  assert.equal(location.searchParams.get('service'), 'orders');
+  assert.deepEqual(edges.map(edge => edge.classList.has('selected')), [true, false]);
+  nodes[0].fire('click');
+  assert.equal(controls.service.value, '');
+  assert.equal(location.searchParams.get('service'), null);
+});
+
+test('fault type filter combines with search and violations filter and clears on reset', () => {
+  const { controls, rows, location } = start({ query: '?kind=latency&violated=1' });
+  assert.equal(controls['fault-kind'].value, 'latency');
+  assert.deepEqual(rows.map(row => row.hidden), [false, true, false, true]);
+  assert.equal(controls['reset-filter'].hidden, false);
+  controls['fault-kind'].value = 'crash';
+  controls['fault-kind'].fire('change');
+  assert.ok(rows.every(row => row.hidden));
+  assert.equal(location.searchParams.get('kind'), 'crash');
+  controls['reset-filter'].fire('click');
+  assert.equal(controls['fault-kind'].value, '');
+  assert.equal(location.search, '');
+  assert.ok(rows.every(row => !row.hidden));
 });

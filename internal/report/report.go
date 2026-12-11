@@ -12,6 +12,7 @@ import (
 type rowView struct {
 	Number     int
 	Fault      string
+	Kind       string
 	Violations string
 	Violated   bool
 }
@@ -36,6 +37,7 @@ type pageView struct {
 	FirstViolation  int
 	StopOnFirst     bool
 	Graph           graphView
+	FaultKinds      []string
 	Rows            []rowView
 	Failures        []failureView
 	ExperimentCount int
@@ -55,6 +57,7 @@ func buildView(result campaign.Result) pageView {
 		FirstViolation:  search.FirstViolation(),
 		StopOnFirst:     search.Config.StopOnFirst,
 		Graph:           layout(search.Graph),
+		FaultKinds:      faultKindNames(),
 		ExperimentCount: len(search.Experiments),
 		CandidateCount:  len(search.Graph.InternalEdges("client")) * len(fault.Kinds()),
 		ServiceCount:    len(search.Graph.Services),
@@ -63,6 +66,7 @@ func buildView(result campaign.Result) pageView {
 		view.Rows = append(view.Rows, rowView{
 			Number:     i + 1,
 			Fault:      experiment.Fault.String(),
+			Kind:       string(experiment.Fault.Kind),
 			Violations: violationNames(experiment),
 			Violated:   experiment.Violated(),
 		})
@@ -85,6 +89,15 @@ func viewFailure(failure campaign.Failure, number int) failureView {
 		Explanation:    explanation(failure.Invariant),
 		Number:         number,
 	}
+}
+
+func faultKindNames() []string {
+	kinds := fault.Kinds()
+	names := make([]string, len(kinds))
+	for i, kind := range kinds {
+		names[i] = string(kind)
+	}
+	return names
 }
 
 func violationNames(experiment campaign.Experiment) string {

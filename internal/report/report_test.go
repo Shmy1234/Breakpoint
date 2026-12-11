@@ -67,6 +67,9 @@ func TestReportProvidesKeyboardTargetsAndNames(t *testing.T) {
 		`<nav class="nav" aria-label="Report sections">`,
 		`tabindex="0" role="region" aria-label="Scrollable dependency diagram"`,
 		`<summary>Read dependencies as a table</summary>`,
+		`<select id="service" aria-controls="dependency-diagram dependency-table">`,
+		`<select id="fault-kind" aria-controls="experiment-region">`,
+		`id="inspector-title"`,
 	} {
 		if !strings.Contains(page, want) {
 			t.Errorf("report missing %s", want)

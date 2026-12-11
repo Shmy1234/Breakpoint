@@ -6,209 +6,362 @@
 <meta name="description" content="Trace-guided fault discovery in a deterministic checkout simulation. Inspect the dependency graph, campaign results and minimal reproductions.">
 <title>Breakpoint report | Fault discovery</title>
 <style>
-:root{color-scheme:dark;--bg:#0b1017;--panel:#121b26;--raised:#182332;--text:#edf2f8;--muted:#a7b5c7;--line:#354359;--control:#73869f;--accent:#fb923c;--accent-ink:#181009;--success:#9bd8b1;--danger:#ffb1b8;--danger-bg:#3d242e;--success-bg:#1c3229;--font:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
-:root[data-theme="light"]{color-scheme:light;--bg:#f4f6f9;--panel:#fff;--raised:#edf1f6;--text:#172132;--muted:#4b5d73;--line:#9aa9bc;--control:#64748b;--accent:#903809;--accent-ink:#fff;--success:#195b32;--danger:#a31c38;--danger-bg:#fbe8ed;--success-bg:#e3f3e8}
+:root{color-scheme:dark;--bg:#101217;--panel:#171b23;--raised:#202632;--inset:#11161e;--text:#edf2f8;--muted:#aebacc;--line:#354154;--control:#7888a1;--accent:#8aa9f1;--accent-ink:#101b36;--accent-hover:#a8c0fa;--selection:#203354;--warning:#e4b46e;--warning-bg:#30261b;--success:#a5d7b3;--danger:#f09999;--danger-bg:#39272e;--success-bg:#203129;--grid:#283447;--font:"Segoe UI",system-ui,-apple-system,BlinkMacSystemFont,sans-serif;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+:root[data-theme="light"]{color-scheme:light;--bg:#f3f0e9;--panel:#fdfcf9;--raised:#eceff4;--inset:#f6f7fa;--text:#182236;--muted:#47576c;--line:#c9cfd9;--control:#66748a;--accent:#294e9f;--accent-ink:#fff;--accent-hover:#203f86;--selection:#dbe6fc;--warning:#805110;--warning-bg:#faeed8;--success:#235d3c;--danger:#962e3d;--danger-bg:#f9e8eb;--success-bg:#e3f1e6;--grid:#d5dce8}
 *{box-sizing:border-box}
 html{scroll-padding-top:24px}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 var(--font);font-variant-numeric:tabular-nums}
-a{color:inherit;text-underline-offset:4px}
-button,input{font:inherit}
-button,a,input,summary{-webkit-tap-highlight-color:transparent}
-button,summary{cursor:pointer}
-button{min-height:40px;padding:8px 12px;border:1px solid var(--control);border-radius:6px;background:var(--raised);color:var(--text)}
-button:hover{border-color:var(--muted)}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 var(--font);font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+h1,h2,h3,p,figure,dl{margin:0}
+h1{max-width:800px;font-size:clamp(34px,4vw,58px);font-weight:650;letter-spacing:-.045em;line-height:1.05;text-wrap:balance}
+h2{font-size:clamp(22px,2.4vw,30px);font-weight:650;line-height:1.2;letter-spacing:-.035em}
+h3{font-weight:650;line-height:1.3;letter-spacing:-.015em}
+a{color:var(--accent);text-underline-offset:4px}
+button,input,select{font:inherit}
+button,summary,select{cursor:pointer}
+button,select,input[type="search"]{
+  min-height:44px;padding:8px 12px;border:1px solid var(--control);border-radius:6px;
+  background:var(--panel);color:var(--text)
+}
+button{font-size:14px;font-weight:600}
+button:hover,select:hover,input[type="search"]:hover{background:var(--raised)}
 button[aria-disabled="true"]{cursor:wait}
-button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
-h1,h2,h3,p,figure{margin:0}
-h1{font-size:clamp(34px,4.7vw,62px);font-weight:650;letter-spacing:-.05em;line-height:1.08;margin-bottom:18px}
-h2{font-size:23px;font-weight:620;line-height:1.3;letter-spacing:-.025em}
-h3{font-size:19px;font-weight:620;letter-spacing:-.02em}
-strong{font-weight:600}
-main{max-width:1280px;padding:0 32px;margin:auto}
-.topbar{max-width:1440px;margin:auto;min-height:80px;padding:20px 48px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);gap:16px}
-.brand{display:inline-flex;gap:12px;align-items:center;font-size:18px;font-weight:650;letter-spacing:-.025em;text-decoration:none}
-.edition{font-weight:400;color:var(--muted);font-size:13px;letter-spacing:0}
-.mark{width:32px;height:32px;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink);border-radius:6px;position:relative;font-family:var(--mono);font-size:23px;font-weight:800}
-.mark span{position:absolute;height:3px;width:27px;top:15px;left:10px;background:var(--bg);transform:rotate(-25deg)}
-.header-actions{display:flex;align-items:center;gap:16px}
-.badge{border:1px solid var(--line);padding:4px 9px;border-radius:5px;color:var(--muted);font-size:12px;letter-spacing:.04em}
-.nav{max-width:1280px;margin:auto;display:flex;flex-wrap:wrap;gap:4px 28px;padding:12px 32px;border-bottom:1px solid var(--line)}
-.nav a{font-size:13px;white-space:nowrap;text-decoration:none;color:var(--muted);display:inline-flex;align-items:center;min-height:40px}
-.nav a:hover{color:var(--text)}
-.intro{display:grid;grid-template-columns:1.6fr 1fr;gap:64px;padding:56px 0 36px;align-items:center}
-.lead{font-size:16px;max-width:560px;color:var(--muted);line-height:1.7}
-.run-meta{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:24px;font-size:13px;color:var(--muted)}
-.run-meta strong{color:var(--text);font-family:var(--mono);padding-left:4px}
-.scope{border-left:2px solid var(--line);padding:8px 0 8px 28px}
-.scope h2{font-size:19px;margin:0 0 10px}
-.scope p{color:var(--muted);margin-bottom:24px}
-.primary{display:inline-flex;align-items:center;justify-content:space-between;gap:24px;min-height:42px;padding:9px 14px;background:var(--accent);color:var(--accent-ink);border-radius:6px;font-weight:650;font-size:13px;text-decoration:none}
-.primary:hover{filter:brightness(1.1)}
-.metrics{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:36px;background:var(--panel)}
-.metrics article{padding:22px 20px;border-right:1px solid var(--line)}
-.metrics article:last-child{border-right:0}
-.metrics p{color:var(--muted);font-size:12px}
-.metrics strong{display:block;font:38px/1.5 var(--mono);letter-spacing:-.05em}
-.metrics article:first-child strong{color:var(--accent)}
-.metrics small{font:12px var(--font);letter-spacing:0;color:var(--muted)}
-.metrics span{display:block;font-size:12px;color:var(--muted);margin-top:4px}
-.panel{border:1px solid var(--line);background:var(--panel);padding:26px;border-radius:10px;margin-bottom:28px}
-.section-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:14px}
-.muted,figcaption{color:var(--muted)}
-.panel>p{max-width:920px}
-.graph-scroll{margin:20px 0 12px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:16px}
-.graph-scroll svg{display:block;width:100%;height:auto;min-width:730px;max-height:380px}
-svg rect{fill:var(--raised);stroke:var(--line)}
-svg line,svg marker path{stroke:var(--muted);stroke-width:1.5}
-svg text{fill:var(--text);font-family:var(--mono);font-size:13px}
-.edge-label{font-size:11px;fill:var(--muted);paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
-figcaption{font-size:12px}
-details{margin-top:18px}
-summary{color:var(--muted);min-height:30px;padding:3px 0}
-details p{margin-top:8px}
-.table-scroll{overflow:auto;margin-top:18px}
-table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}
-caption{text-align:left;padding-bottom:12px;color:var(--muted);font-size:12px}
-th{font-weight:500;color:var(--muted);font-size:12px}
-td,th{padding:13px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
-th:first-child,td:first-child{padding-left:0}
-tbody tr:last-child td,tbody tr:last-child th{border-bottom:0}
-tbody tr:hover{background:var(--raised)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .mono,code{font-family:var(--mono)}
-.verdict{display:inline-block;font-size:12px;font-weight:650;border:1px solid currentColor;border-radius:4px;padding:2px 6px;white-space:nowrap}
+.muted,figcaption{color:var(--muted)}
+.measure{max-width:72ch}
+main{max-width:1440px;padding-inline:clamp(20px,4vw,64px);margin:auto}
+
+.header{border-bottom:1px solid var(--line);background:var(--panel)}
+.topbar{
+  max-width:1440px;margin:auto;padding:10px clamp(20px,4vw,64px);
+  display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:16px 40px
+}
+.brand{display:inline-flex;align-items:center;gap:10px;color:var(--text);font-size:18px;font-weight:700;letter-spacing:-.04em;text-decoration:none;min-height:44px}
+.mark{
+  display:grid;place-items:center;width:32px;height:32px;border:1px solid var(--accent);border-radius:6px;
+  color:var(--accent);background:var(--selection)
+}
+.mark svg{width:20px;height:20px}
+.nav{display:flex;flex-wrap:wrap;gap:0 24px}
+.nav a{display:inline-flex;align-items:center;min-height:44px;color:var(--muted);font-size:14px;text-decoration:none}
+.nav a:hover{color:var(--text);text-decoration:underline}
+.header-actions{display:flex;justify-content:flex-end}
+.header-actions button{gap:8px;align-items:center}
+.skip{position:absolute;top:-100px;left:20px;background:var(--accent);color:var(--accent-ink);padding:12px 16px;z-index:5}
+.skip:focus{top:12px}
+
+.intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,29%);gap:40px;align-items:end;padding:40px 0 26px}
+.report-kind{display:flex;align-items:center;gap:8px;color:var(--accent);font:13px/1.5 var(--mono);margin-bottom:12px}
+.report-kind::before{content:"";width:8px;height:8px;background:currentColor;rotate:45deg}
+.lead{font-size:clamp(16px,1.5vw,19px);max-width:64ch;color:var(--muted);margin-top:12px}
+.scope{border-left:2px solid var(--warning);padding-left:16px}
+.scope h2{font-size:16px;letter-spacing:0;color:var(--warning)}
+.scope p{color:var(--muted);max-width:38ch;margin-top:5px;font-size:14px}
+.run-meta{
+  display:flex;gap:12px 32px;flex-wrap:wrap;align-items:baseline;padding:12px 0;
+  border-block:1px solid var(--line);font-size:14px
+}
+.run-meta div{display:flex;align-items:baseline;gap:8px}
+.run-meta dt{color:var(--muted)}
+.run-meta dd{margin:0;font:600 14px/1.5 var(--mono);overflow-wrap:anywhere}
+.metrics{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--line);
+  background:var(--panel);margin-bottom:40px
+}
+.metrics article{padding:16px 20px;border-right:1px solid var(--line)}
+.metrics article:last-child{border-right:0}
+.metrics p{font-size:14px;font-weight:600}
+.metrics strong{display:block;font:38px/1.2 var(--mono);letter-spacing:-.06em;margin-block:5px;overflow-wrap:anywhere}
+.metrics article:first-child strong{color:var(--warning)}
+.metrics small{font:13px var(--font);letter-spacing:0;color:var(--muted)}
+.metrics span{display:block;font-size:13px;color:var(--muted)}
+
+.report-section{border-bottom:1px solid var(--line);padding-bottom:36px;margin-bottom:36px}
+.section-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 18px;margin-bottom:8px}
+.section-meta{font:13px/1.5 var(--mono);color:var(--muted)}
+.workbench{display:grid;grid-template-columns:minmax(0,1fr) minmax(268px,29%);gap:20px;margin-top:18px}
+.diagram,.inspector{border:1px solid var(--line);border-radius:8px;background:var(--panel);min-width:0}
+.graph-tools{padding:12px 16px;gap:12px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.graph-tools label{font-size:14px;font-weight:600}
+.graph-tools select{min-width:154px}
+.graph-scroll{
+  overflow:auto;background-color:var(--inset);background-image:radial-gradient(var(--grid) 1px,transparent 1px);
+  background-size:20px 20px;padding:8px;
+}
+.graph-scroll:focus-visible{outline-offset:-4px}
+.graph-scroll svg{display:block;width:100%;height:auto;min-width:720px;max-height:380px}
+.graph-scroll rect{fill:var(--panel);stroke:var(--control);stroke-width:1}
+.graph-scroll line,.graph-scroll marker path{stroke:var(--accent);stroke-width:1.4}
+.graph-scroll text{fill:var(--text);font:600 14px var(--mono)}
+.graph-scroll .edge-label{
+  font-size:12px;fill:var(--muted);paint-order:stroke;stroke:var(--inset);
+  stroke-width:5px;stroke-linejoin:round
+}
+.graph-scroll .selected rect{fill:var(--selection);stroke:var(--accent);stroke-width:3}
+.graph-scroll .selected line{stroke-width:3}
+.graph-scroll .selected text{font-weight:700}
+.enhanced .graph-scroll [data-service]{cursor:pointer}
+figcaption{font-size:14px;padding:12px 16px}
+.graph-details{padding:0 16px 8px}
+summary{min-height:44px;padding:10px 0;color:var(--accent);font-size:14px;font-weight:600}
+summary:hover{text-decoration:underline}
+details p{margin-block:8px 14px;color:var(--muted)}
+.inspector{align-self:start;border-top:2px solid var(--accent)}
+.inspector-head{padding:14px 16px;border-bottom:1px solid var(--line)}
+.inspector-head h3{font-size:18px}
+.inspector-head p{font-size:13px;color:var(--muted);margin-top:4px}
+.case-index{list-style:none;margin:0;padding:0}
+.case-index li+li{border-top:1px solid var(--line)}
+.case-index a{display:grid;gap:5px;padding:12px 16px;color:var(--text);overflow-wrap:anywhere;text-decoration:none}
+.case-index a:hover{background:var(--raised)}
+.case-index a:focus-visible{outline-offset:-4px}
+.case-index a:hover strong{text-decoration:underline;text-underline-offset:4px}
+.case-index strong{font:600 14px/1.4 var(--mono)}
+.case-index small{color:var(--muted);font-size:13px}
+.case-index .index-arrow{display:flex;justify-content:space-between;align-items:start;gap:8px}
+.index-arrow span{color:var(--accent)}
+.inspector .empty{border:0;border-radius:0;background:none;padding:16px;text-align:left}
+
+.table-scroll{overflow:auto;margin-top:12px}
+.table-scroll:focus-visible{outline-offset:-3px}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}
+caption{text-align:left;padding:8px 12px;color:var(--muted);font-size:13px}
+thead{background:var(--raised)}
+th{font-weight:650}
+td,th{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr:hover,tbody tr.selected{background:var(--selection)}
+tbody tr.selected th{border-left:3px solid var(--accent);padding-left:9px}
+.num{text-align:right}
+.verdict{display:inline-block;font-size:12px;font-weight:700;border:1px solid currentColor;border-radius:4px;padding:2px 7px;white-space:nowrap}
 .danger{background:var(--danger-bg);color:var(--danger)}
 .success{background:var(--success-bg);color:var(--success)}
-.filters{display:flex;flex-wrap:wrap;align-items:end;gap:12px 20px;margin-top:22px}
-.filters label{font-size:12px;color:var(--muted)}
-.filters input[type="search"]{display:block;width:290px;max-width:100%;padding:9px 12px;min-height:40px;border:1px solid var(--control);background:var(--bg);color:var(--text);border-radius:6px;margin-top:5px}
+.filters{
+  flex-wrap:wrap;align-items:end;gap:12px 16px;margin-top:16px;padding:12px;
+  background:var(--raised);border:1px solid var(--line);border-radius:8px
+}
+.filters label{font-size:14px;font-weight:600;color:var(--text)}
+.filters input[type="search"],.filters select{display:block;margin-top:4px}
+.filters input[type="search"]{width:290px;max-width:100%}
 .filters input::placeholder{color:var(--muted)}
-.check{display:flex;align-items:center;gap:8px;min-height:40px;cursor:pointer}
+.check{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
 .check input{width:18px;height:18px;accent-color:var(--accent);margin:0}
-.filters p{font-size:12px;margin:0 0 10px auto}
-.empty{text-align:center;padding:36px 20px}
-.empty p{color:var(--muted);max-width:640px;margin:10px auto 18px}
+.filters p{font-size:13px;align-self:center;margin-left:auto}
+.empty{margin-top:12px;text-align:center;padding:24px 16px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.empty p{color:var(--muted);max-width:60ch;margin:6px auto 12px}
 .empty code{overflow-wrap:anywhere}
-.failure-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin:24px 0 28px}
-.failure{margin:0;min-width:0;display:flex;flex-direction:column}
-.failure h3{font-family:var(--mono);font-size:17px;margin-bottom:12px;overflow-wrap:anywhere}
+#filter-empty{min-height:104px}
+.notice{padding:12px 16px;border-left:2px solid var(--warning);background:var(--warning-bg);margin-top:16px;color:var(--text);font-size:14px}
+
+.failure-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:18px}
+.failure{
+  min-width:0;display:flex;flex-direction:column;padding:16px 20px;
+  border:1px solid var(--line);border-top:2px solid var(--danger);border-radius:8px;background:var(--panel)
+}
+.failure .section-head{justify-content:space-between;align-items:center}
+.failure h3{font:650 18px/1.4 var(--mono);margin-bottom:8px;overflow-wrap:anywhere}
 .failure>p{color:var(--muted)}
-.failure dl{margin:20px 0 0}
-.failure dl div{padding:9px 0;border-top:1px solid var(--line)}
-dt{color:var(--muted);font-size:12px}
-dd{margin:2px 0 0;font-size:12px;overflow-wrap:anywhere}
-.failure details{font-size:12px;margin-top:12px;margin-bottom:20px}
-.command-head{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:8px}
-.command-head span{font-size:12px;color:var(--muted)}
-.command-head button{font-size:12px}
-pre{background:var(--bg);border:1px solid var(--line);padding:14px;border-radius:6px;margin:10px 0 0;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8}
+.failure dl{margin-top:12px}
+.failure dl div{padding:8px 0;border-top:1px solid var(--line)}
+.failure dt{color:var(--muted);font-size:13px}
+.failure dd{margin:4px 0 0;font-size:14px;overflow-wrap:anywhere}
+.reduction{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
+.reduction .mono{font-weight:650}
+.reduction .retained{color:var(--accent)}
+.reduction .reduction-arrow{color:var(--warning)}
+.command-head{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:10px}
+.command-head span{font-weight:600;font-size:14px}
+pre{
+  background:var(--inset);border:1px solid var(--line);padding:10px 12px;border-radius:6px;
+  margin:8px 0 0;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65
+}
 pre code{display:block;user-select:all}
-.copy-status{min-height:20px;font-size:12px;margin-top:6px}
-.notice{padding:14px 16px;border:1px solid var(--line);border-radius:6px;margin-top:20px!important;color:var(--muted);font-size:12px}
-.failure-grid>.empty{grid-column:1/-1}
-footer{border-top:1px solid var(--line);padding:28px 0 36px;display:flex;gap:24px;align-items:center;color:var(--muted);font-size:12px}
+.copy-status{min-height:20px;font-size:13px;margin-top:4px}
+.failure-grid>.empty{grid-column:1/-1;margin-top:0}
+footer{max-width:1440px;margin:auto;padding:0 clamp(20px,4vw,64px) 32px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;color:var(--muted);font-size:14px}
 footer p{flex:1}
-footer .brand{font-size:14px}
-.skip{position:absolute;top:-100px;left:20px;background:var(--accent);color:var(--accent-ink);padding:10px 16px;z-index:5}
-.skip:focus{top:10px}
-.noscript{max-width:1216px;margin:0 auto 30px;padding:0 32px;color:var(--muted)}
+footer .brand{font-size:16px}
+.noscript{max-width:1440px;margin:0 auto 24px;padding:0 20px;color:var(--muted)}
 [data-enhance]{display:none}
 .enhanced [data-enhance]{display:flex}
 .enhanced button[data-enhance]{display:inline-flex}
-[hidden]{display:none!important}
-@media(max-width:900px){.intro{gap:28px;grid-template-columns:1.3fr 1fr}.metrics article{padding:18px 14px}.metrics strong{font-size:30px}.edition{display:none}.failure-grid{grid-template-columns:1fr}.filters{flex-wrap:wrap}.filters p{margin-left:0}}
-@media(max-width:640px){main{padding:0 18px}.topbar{padding:16px 18px}.topbar .badge{display:none}.header-actions{gap:8px}.nav{padding:8px 18px;gap:0 20px}.intro{grid-template-columns:1fr;padding:32px 0;gap:28px}.scope{padding:0 0 0 18px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics article{border-bottom:1px solid var(--line)}.metrics article:nth-child(2){border-right:0}.metrics article:nth-child(n+3){border-bottom:0}.section-head{align-items:flex-start;flex-wrap:wrap}.panel{padding:18px}h2{font-size:20px}.filters{gap:12px}.search-field{width:100%}.filters input[type="search"]{width:100%}.filters p{flex-basis:100%;margin:0}#experiment-region table,#comparison table{min-width:560px}.graph-scroll{padding:4px}footer{flex-wrap:wrap}footer p{flex-basis:100%;order:3}.failure h3{font-size:15px}.brand{font-size:16px}.primary{gap:12px}}
-@media(prefers-reduced-motion:no-preference){button,a{transition:background-color .12s,border-color .12s,color .12s}}
+
+@media(max-width:1100px){
+  .workbench{grid-template-columns:minmax(0,1fr)}
+  .case-index{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+  .case-index li+li{border-top:0;border-left:1px solid var(--line)}
+}
+@media(max-width:800px){
+  .topbar{grid-template-columns:1fr auto;gap:0 12px;padding-block:6px 0}
+  .nav{grid-column:1/-1;grid-row:2;border-top:1px solid var(--line);margin-top:4px;gap:0 16px}
+  .intro{grid-template-columns:1fr;align-items:start;gap:16px;padding:28px 0 20px}
+  .scope p{max-width:60ch}
+  .metrics{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:28px}
+  .metrics article{padding:12px}
+  .metrics article:nth-child(2){border-right:0}
+  .metrics article:nth-child(-n+2){border-bottom:1px solid var(--line)}
+  .metrics strong{font-size:32px}
+  .report-section{padding-bottom:24px;margin-bottom:28px}
+  .filters p{margin-left:0}
+  .failure-grid{grid-template-columns:minmax(0,1fr)}
+  #experiments,#comparison table{min-width:600px}
+}
+@media(max-width:500px){
+  .run-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+  .run-meta div{display:grid;gap:2px}
+  .section-head{gap:5px 12px}
+  .search-field,.filters input[type="search"]{width:100%}
+  .filters p{flex-basis:100%}
+  .case-index{display:block}
+  .case-index li+li{border-left:0;border-top:1px solid var(--line)}
+  footer p{flex-basis:100%;order:3}
+}
+@media(prefers-reduced-motion:no-preference){
+  button,select,a{transition:background-color .12s,border-color .12s,color .12s}
+}
+@media(forced-colors:active){
+  .graph-scroll rect,.graph-scroll line,.graph-scroll marker path{stroke:CanvasText}
+  .graph-scroll text{fill:CanvasText}
+  .graph-scroll .edge-label{stroke:Canvas}
+  .graph-scroll .selected rect,.graph-scroll .selected line{stroke:Highlight}
+}
 @page{margin:14mm}
-@media print{:root,:root[data-theme="light"]{color-scheme:light;--bg:#fff;--panel:#fff;--raised:#f4f4f4;--text:#111;--muted:#444;--line:#aaa;--accent:#9a3d0a;--danger:#a31c38;--danger-bg:#fff;--success:#195b32;--success-bg:#fff}
-.topbar,.nav,.filters,button,footer,.primary,.skip,.copy-status,#filter-empty{display:none!important}
-main{max-width:none;padding:0}
-.intro{padding:0 0 18px;grid-template-columns:1fr;gap:12px}
-.scope{padding:0;border:0}
-.scope p{margin-bottom:0}
-.metrics{margin-bottom:18px}
-.panel{padding:16px;margin-bottom:16px}
-h2,h3,caption{break-after:avoid}
-figure,.metrics,.failure,tr{break-inside:avoid}
-.failure-grid{display:block}
-.failure{margin-bottom:16px}
-.command-head{color:var(--text)}
-.graph-scroll,.table-scroll{overflow:visible}
-.graph-scroll svg{min-width:0;max-height:none}
-#experiment-region table,#comparison table{min-width:0}
-#experiment-region[hidden]{display:block!important}
-#experiments tr[hidden]{display:table-row!important}
-pre{white-space:pre-wrap;overflow-wrap:anywhere}}
+@media print{:root,:root[data-theme="light"]{color-scheme:light;--bg:#fff;--panel:#fff;--raised:#f4f4f4;--inset:#fff;--text:#111;--muted:#444;--line:#aaa;--accent:#294e9f;--warning:#805110;--warning-bg:#fff;--danger:#962e3d;--danger-bg:#fff;--success:#235d3c;--success-bg:#fff}
+  .header,.filters,button,footer,.skip,.copy-status,#filter-empty,.inspector,[data-enhance]{display:none!important}
+  main{max-width:none;padding:0}
+  .intro{padding:0 0 12px;grid-template-columns:1fr;gap:8px}
+  .scope{padding:0;border:0}
+  .workbench{display:block}
+  .metrics,.report-section{margin-bottom:16px}
+  .report-section{padding-bottom:16px}
+  h2,h3,caption{break-after:avoid}
+  figure,.metrics,.failure,tr{break-inside:avoid}
+  .failure-grid{display:block}
+  .failure{margin-bottom:12px}
+  .graph-scroll,.table-scroll{overflow:visible}
+  .graph-scroll{background-image:none}
+  .graph-scroll svg{min-width:0;max-height:none}
+  #experiments,#comparison table{min-width:0}
+  #experiment-region[hidden]{display:block!important}
+  #experiments tr[hidden]{display:table-row!important}
+}
 </style>
 </head>
 <body>
 <a class="skip" href="#overview">Skip to results</a>
-<header class="topbar">
-<a class="brand" href="#overview"><span class="mark" aria-hidden="true">B<span></span></span>Breakpoint <span class="edition">/ reliability lab</span></a>
-<div class="header-actions"><span class="badge">Local simulation</span><button type="button" id="theme" data-enhance aria-label="Switch to light theme">Light theme</button></div>
-</header>
+<header class="header">
+<div class="topbar">
+<a class="brand" href="#overview"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13h5l3-7 4 12 2-5h6"/></svg></span>Breakpoint</a>
 <nav class="nav" aria-label="Report sections"><a href="#overview">Overview</a><a href="#dependencies">Dependencies</a><a href="#campaign">Experiments</a><a href="#reproductions">Reproductions</a><a href="#comparison">Baselines</a></nav>
+<div class="header-actions"><button type="button" id="theme" data-enhance aria-label="Switch to light theme">Light theme</button></div>
+</div>
+</header>
 <main id="overview" tabindex="-1">
 <div id="interactive-error" class="notice" role="alert" hidden></div>
 <section class="intro" aria-labelledby="report-title">
-<div><h1 id="report-title">Checkout fault discovery</h1><p class="lead">Trace service dependencies, compare simulated experiments and replay minimized invariant failures.</p>
-<div class="run-meta"><span>Strategy <strong>ranked</strong></span><span>Seed <strong>1234</strong></span><span>Budget <strong>20 experiments</strong></span><span>Workload <strong>8 orders</strong></span></div></div>
-<aside class="scope"><h2>Simulation scope</h2><p>Virtual time, seeded orders and deliberately planted reliability bugs. Results describe this fixture only.</p><a class="primary" href="#reproductions">Inspect the reproductions <span aria-hidden="true">&rarr;</span></a></aside>
+<div><p class="report-kind">Local simulation</p><h1 id="report-title">Checkout fault discovery</h1><p class="lead">Inspect a seeded checkout campaign, find the experiments that broke an invariant, and replay the smallest failing case.</p></div>
+<div class="scope"><h2>Simulation scope</h2><p>Virtual time, seeded orders and deliberately planted reliability bugs. Results describe this fixture only.</p></div>
 </section>
-<div class="metrics" aria-label="Campaign summary, all counts simulated">
+<dl class="run-meta"><div><dt>Strategy</dt><dd>ranked</dd></div><div><dt>Seed</dt><dd>1234</dd></div><div><dt>Budget</dt><dd>20 experiments</dd></div><div><dt>Workload</dt><dd>8 orders</dd></div></dl>
+<div class="metrics" role="group" aria-label="Campaign summary, all counts simulated">
 <article><p>First failing experiment</p><strong>1</strong><span>Simulated &middot; within this campaign</span></article>
 <article><p>Distinct invariant failures</p><strong>3<small> found</small></strong><span>Simulated &middot; replay-verified</span></article>
 <article><p>Fault experiments</p><strong>20<small> / 20</small></strong><span>Simulated &middot; single-fault catalogue</span></article>
 <article><p>Trace-derived services</p><strong>7<small> nodes</small></strong><span>Simulated &middot; includes client entry</span></article>
 </div>
-<section class="panel" id="dependencies" aria-labelledby="graph-title">
-<div class="section-head"><div><h2 id="graph-title">Service dependency graph</h2></div><span class="badge">Baseline traces &middot; simulated</span></div>
-<p class="muted">Edges come from the fault-free workload. Arrow direction shows the caller and callee; labels count simulated service calls.</p>
-<figure>
+<section class="report-section" id="dependencies" aria-labelledby="graph-title">
+<div class="section-head"><h2 id="graph-title">Service dependency graph</h2><span class="section-meta">Simulated baseline</span></div>
+<p class="muted measure">Arrows point from caller to callee. Counts come from the fault-free checkout workload.</p>
+<div class="workbench">
+<div class="diagram">
 
-<div class="graph-scroll" tabindex="0" role="region" aria-label="Scrollable dependency diagram">
+<div class="graph-tools" data-enhance><label for="service">Highlight service</label><select id="service" aria-controls="dependency-diagram dependency-table"><option value="">All services</option><option value="client">client</option><option value="fraud">fraud</option><option value="inventory">inventory</option><option value="notifications">notifications</option><option value="orders">orders</option><option value="payments">payments</option><option value="shipping">shipping</option></select></div>
+<figure>
+<div class="graph-scroll" id="dependency-diagram" tabindex="0" role="region" aria-label="Scrollable dependency diagram">
 <svg role="img" aria-labelledby="graph-svg-title graph-svg-desc" viewBox="0 0 852 344" width="852" height="344">
 <title id="graph-svg-title">Checkout service dependency graph</title><desc id="graph-svg-desc">Directed service calls and their simulated baseline counts. The table below lists the same dependencies.</desc>
 <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M 0 1 L 7 4 L 0 7" fill="none"></path></marker></defs>
-<g><line x1="168" y1="172" x2="244" y2="172" marker-end="url(#arrow)"></line><text class="edge-label" x="206" y="168" text-anchor="middle">8 calls</text></g>
-<g><line x1="388" y1="172" x2="464" y2="46" marker-end="url(#arrow)"></line><text class="edge-label" x="426" y="105" text-anchor="middle">13 calls</text></g>
-<g><line x1="388" y1="172" x2="464" y2="130" marker-end="url(#arrow)"></line><text class="edge-label" x="426" y="147" text-anchor="middle">5 calls</text></g>
-<g><line x1="388" y1="172" x2="464" y2="214" marker-end="url(#arrow)"></line><text class="edge-label" x="426" y="189" text-anchor="middle">5 calls</text></g>
-<g><line x1="388" y1="172" x2="464" y2="298" marker-end="url(#arrow)"></line><text class="edge-label" x="426" y="231" text-anchor="middle">5 calls</text></g>
-<g><line x1="608" y1="214" x2="684" y2="172" marker-end="url(#arrow)"></line><text class="edge-label" x="646" y="189" text-anchor="middle">5 calls</text></g>
-<g><rect x="24" y="150" width="144" height="44" rx="8"></rect><text class="node-label" x="24" y="172" dx="16" dy="5">client</text></g>
-<g><rect x="684" y="150" width="144" height="44" rx="8"></rect><text class="node-label" x="684" y="172" dx="16" dy="5">fraud</text></g>
-<g><rect x="464" y="24" width="144" height="44" rx="8"></rect><text class="node-label" x="464" y="46" dx="16" dy="5">inventory</text></g>
-<g><rect x="464" y="108" width="144" height="44" rx="8"></rect><text class="node-label" x="464" y="130" dx="16" dy="5">notifications</text></g>
-<g><rect x="244" y="150" width="144" height="44" rx="8"></rect><text class="node-label" x="244" y="172" dx="16" dy="5">orders</text></g>
-<g><rect x="464" y="192" width="144" height="44" rx="8"></rect><text class="node-label" x="464" y="214" dx="16" dy="5">payments</text></g>
-<g><rect x="464" y="276" width="144" height="44" rx="8"></rect><text class="node-label" x="464" y="298" dx="16" dy="5">shipping</text></g>
+<g data-caller="client" data-callee="orders"><line x1="168" y1="172" x2="244" y2="172" marker-end="url(#arrow)"></line><text class="edge-label" x="206" y="168" text-anchor="middle">8 calls</text></g>
+<g data-caller="orders" data-callee="inventory"><line x1="388" y1="172" x2="464" y2="46" marker-end="url(#arrow)"></line><text class="edge-label" x="426" y="105" text-anchor="middle">13 calls</text></g>
+<g data-caller="orders" data-callee="notifications"><line x1="388" y1="172" x2="464" y2="130" marker-end="url(#arrow)"></line><text class="edge-label" x="426" y="147" text-anchor="middle">5 calls</text></g>
+<g data-caller="orders" data-callee="payments"><line x1="388" y1="172" x2="464" y2="214" marker-end="url(#arrow)"></line><text class="edge-label" x="426" y="189" text-anchor="middle">5 calls</text></g>
+<g data-caller="orders" data-callee="shipping"><line x1="388" y1="172" x2="464" y2="298" marker-end="url(#arrow)"></line><text class="edge-label" x="426" y="231" text-anchor="middle">5 calls</text></g>
+<g data-caller="payments" data-callee="fraud"><line x1="608" y1="214" x2="684" y2="172" marker-end="url(#arrow)"></line><text class="edge-label" x="646" y="189" text-anchor="middle">5 calls</text></g>
+<g data-service="client"><rect x="24" y="150" width="144" height="44" rx="5"></rect><text x="24" y="172" dx="14" dy="5">client</text></g>
+<g data-service="fraud"><rect x="684" y="150" width="144" height="44" rx="5"></rect><text x="684" y="172" dx="14" dy="5">fraud</text></g>
+<g data-service="inventory"><rect x="464" y="24" width="144" height="44" rx="5"></rect><text x="464" y="46" dx="14" dy="5">inventory</text></g>
+<g data-service="notifications"><rect x="464" y="108" width="144" height="44" rx="5"></rect><text x="464" y="130" dx="14" dy="5">notifications</text></g>
+<g data-service="orders"><rect x="244" y="150" width="144" height="44" rx="5"></rect><text x="244" y="172" dx="14" dy="5">orders</text></g>
+<g data-service="payments"><rect x="464" y="192" width="144" height="44" rx="5"></rect><text x="464" y="214" dx="14" dy="5">payments</text></g>
+<g data-service="shipping"><rect x="464" y="276" width="144" height="44" rx="5"></rect><text x="464" y="298" dx="14" dy="5">shipping</text></g>
 </svg></div>
-<figcaption>Simulated baseline only. The client entry is visible for context and is excluded from the fault catalogue.</figcaption>
-<details><summary>Read dependencies as a table</summary><div class="table-scroll"><table><caption>Simulated baseline service calls</caption><thead><tr><th scope="col">Caller</th><th scope="col">Callee</th><th scope="col">Calls</th></tr></thead><tbody><tr><td>client</td><td>orders</td><td>8</td></tr><tr><td>orders</td><td>inventory</td><td>13</td></tr><tr><td>orders</td><td>notifications</td><td>5</td></tr><tr><td>orders</td><td>payments</td><td>5</td></tr><tr><td>orders</td><td>shipping</td><td>5</td></tr><tr><td>payments</td><td>fraud</td><td>5</td></tr></tbody></table></div></details>
-
+<figcaption>The client entry is excluded from the fault catalogue.</figcaption>
 </figure>
-</section>
-<section class="panel" id="campaign" aria-labelledby="campaign-title">
-<div class="section-head"><div><h2 id="campaign-title">Fault campaign</h2></div><span class="badge">ranked strategy</span></div>
-<p class="muted">Every row is an isolated experiment against the same seeded workload. The campaign uses its budget to find distinct failures. First discovery is recorded separately.</p>
+<details class="graph-details"><summary>Read dependencies as a table</summary><div class="table-scroll"><table id="dependency-table"><caption>Simulated baseline service calls</caption><thead><tr><th scope="col">Caller</th><th scope="col">Callee</th><th scope="col" class="num">Calls</th></tr></thead><tbody><tr data-caller="client" data-callee="orders"><th scope="row" class="mono">client</th><td class="mono">orders</td><td class="mono num">8</td></tr><tr data-caller="orders" data-callee="inventory"><th scope="row" class="mono">orders</th><td class="mono">inventory</td><td class="mono num">13</td></tr><tr data-caller="orders" data-callee="notifications"><th scope="row" class="mono">orders</th><td class="mono">notifications</td><td class="mono num">5</td></tr><tr data-caller="orders" data-callee="payments"><th scope="row" class="mono">orders</th><td class="mono">payments</td><td class="mono num">5</td></tr><tr data-caller="orders" data-callee="shipping"><th scope="row" class="mono">orders</th><td class="mono">shipping</td><td class="mono num">5</td></tr><tr data-caller="payments" data-callee="fraud"><th scope="row" class="mono">payments</th><td class="mono">fraud</td><td class="mono num">5</td></tr></tbody></table></div></details>
 
-<div class="filters" data-enhance><label class="search-field" for="search">Filter fault or invariant<input id="search" type="search" placeholder="Try payments latency" autocomplete="off" aria-controls="experiment-region"></label><label for="violations-only" class="check"><input id="violations-only" type="checkbox" aria-controls="experiment-region">Violations only</label><button type="button" id="reset-filter" hidden>Clear filters</button><p id="filter-status" class="muted" role="status" aria-atomic="true"></p></div>
+</div>
+<section class="inspector" aria-labelledby="inspector-title">
+<div class="inspector-head"><h3 id="inspector-title">Violation inspector</h3><p>Open a replay-verified case.</p></div>
+<ul class="case-index"><li><a href="#case-1"><span class="index-arrow"><strong>stock-never-negative</strong><span aria-hidden="true">&rarr;</span></span><small>8 to 1 orders &middot; simulated</small></a></li><li><a href="#case-2"><span class="index-arrow"><strong>no-double-charge</strong><span aria-hidden="true">&rarr;</span></span><small>8 to 1 orders &middot; simulated</small></a></li><li><a href="#case-3"><span class="index-arrow"><strong>paid-orders-ship</strong><span aria-hidden="true">&rarr;</span></span><small>8 to 1 orders &middot; simulated</small></a></li></ul>
+
+</section>
+</div>
+</section>
+<section class="report-section" id="campaign" aria-labelledby="campaign-title">
+<div class="section-head"><h2 id="campaign-title">Fault campaign</h2><span class="section-meta">ranked strategy</span></div>
+<p class="muted measure">Every row is an isolated experiment against the same seeded workload. The campaign uses its budget to find distinct failures. First discovery is recorded separately.</p>
+
+<div class="filters" data-enhance>
+<label class="search-field" for="search">Filter fault or invariant<input id="search" type="search" placeholder="Try payments latency" autocomplete="off" aria-controls="experiment-region"></label>
+<label for="fault-kind">Fault type<select id="fault-kind" aria-controls="experiment-region"><option value="">All types</option><option value="latency">latency</option><option value="error">error</option><option value="crash">crash</option><option value="partition">partition</option></select></label>
+<label for="violations-only" class="check"><input id="violations-only" type="checkbox" aria-controls="experiment-region">Violations only</label>
+<button type="button" id="reset-filter" hidden>Clear filters</button><p id="filter-status" class="muted" role="status" aria-atomic="true"></p>
+</div>
 <div class="table-scroll" id="experiment-region" tabindex="0" role="region" aria-label="Scrollable fault experiments"><table id="experiments"><caption>Fault experiments &middot; all outcomes simulated</caption><thead><tr><th scope="col">Experiment</th><th scope="col">Injected fault</th><th scope="col">Outcome</th><th scope="col">Violated invariants</th></tr></thead><tbody>
-<tr class="violated" data-violated="true"><td class="mono">01</td><td class="mono">orders&gt;inventory:latency</td><td><span class="verdict danger">Violation</span></td><td>stock-never-negative, stock-never-negative</td></tr><tr data-violated="false"><td class="mono">02</td><td class="mono">orders&gt;inventory:crash</td><td><span class="verdict success">Pass</span></td><td>No invariant violated</td></tr><tr data-violated="false"><td class="mono">03</td><td class="mono">orders&gt;inventory:error</td><td><span class="verdict success">Pass</span></td><td>No invariant violated</td></tr><tr data-violated="false"><td class="mono">04</td><td class="mono">orders&gt;inventory:partition</td><td><span class="verdict success">Pass</span></td><td>No invariant violated</td></tr><tr class="violated" data-violated="true"><td class="mono">05</td><td class="mono">orders&gt;payments:latency</td><td><span class="verdict danger">Violation</span></td><td>no-double-charge, no-double-charge, no-double-charge, no-double-charge, no-double-charge</td></tr><tr class="violated" data-violated="true"><td class="mono">06</td><td class="mono">orders&gt;payments:crash</td><td><span class="verdict danger">Violation</span></td><td>paid-orders-ship</td></tr><tr data-violated="false"><td class="mono">07</td><td class="mono">orders&gt;payments:error</td><td><span class="verdict success">Pass</span></td><td>No invariant violated</td></tr><tr data-violated="false"><td class="mono">08</td><td class="mono">orders&gt;payments:partition</td><td><span class="verdict success">Pass</span></td><td>No invariant violated</td></tr><tr data-violated="false"><td class="mono">09</td><td class="mono">orders&gt;shipping:latency</td><td><span class="verdict success">Pass</span></td><td>No invariant violated</td></tr><tr class="violated" data-violated="true"><td class="mono">10</td><td class="mono">orders&gt;shipping:crash</td><td><span class="verdict danger">Violation</span></td><td>paid-orders-ship, paid-orders-ship, paid-orders-ship, paid-orders-ship</td></tr><tr class="violated" data-violated="true"><td class="mono">11</td><td class="mono">orders&gt;shipping:error</td><td><span class="verdict danger">Violation</span></td><td>paid-orders-ship, paid-orders-ship, paid-orders-ship, paid-orders-ship, paid-orders-ship</td></tr><tr class="violated" data-violated="true"><td class="mono">12</td><td class="mono">orders&gt;shipping:partition</td><td><span class="verdict danger">Violation</span></td><td>paid-orders-ship, paid-orders-ship, paid-orders-ship, paid-orders-ship, paid-orders-ship</td></tr><tr data-violated="false"><td class="mono">13</td><td class="mono">orders&gt;notifications:latency</td><td><span class="verdict success">Pass</span></td><td>No invariant violated</td></tr><tr data-violated="false"><td class="mono">14</td><td class="mono">orders&gt;notifications:crash</td><td><span class="verdict success">Pass</span></td><td>No invariant violated</td></tr><tr data-violated="false"><td class="mono">15</td><td class="mono">orders&gt;notifications:error</td><td><span class="verdict success">Pass</span></td><td>No invariant violated</td></tr><tr data-violated="false"><td class="mono">16</td><td class="mono">orders&gt;notifications:partition</td><td><span class="verdict success">Pass</span></td><td>No invariant violated</td></tr><tr data-violated="false"><td class="mono">17</td><td class="mono">payments&gt;fraud:error</td><td><span class="verdict success">Pass</span></td><td>No invariant violated</td></tr><tr data-violated="false"><td class="mono">18</td><td class="mono">payments&gt;fraud:partition</td><td><span class="verdict success">Pass</span></td><td>No invariant violated</td></tr><tr data-violated="false"><td class="mono">19</td><td class="mono">payments&gt;fraud:latency</td><td><span class="verdict success">Pass</span></td><td>No invariant violated</td></tr><tr data-violated="false"><td class="mono">20</td><td class="mono">payments&gt;fraud:crash</td><td><span class="verdict success">Pass</span></td><td>No invariant violated</td></tr>
+<tr class="violated" data-violated="true" data-kind="latency"><th scope="row" class="mono">01</th><td class="mono">orders&gt;inventory:latency</td><td><span class="verdict danger">Violation</span></td><td>stock-never-negative, stock-never-negative</td></tr><tr data-violated="false" data-kind="crash"><th scope="row" class="mono">02</th><td class="mono">orders&gt;inventory:crash</td><td><span class="verdict success">Pass</span></td><td>No invariant violated</td></tr><tr data-violated="false" data-kind="error"><th scope="row" class="mono">03</th><td class="mono">orders&gt;inventory:error</td><td><span class="verdict success">Pass</span></td><td>No invariant violated</td></tr><tr data-violated="false" data-kind="partition"><th scope="row" class="mono">04</th><td class="mono">orders&gt;inventory:partition</td><td><span class="verdict success">Pass</span></td><td>No invariant violated</td></tr><tr class="violated" data-violated="true" data-kind="latency"><th scope="row" class="mono">05</th><td class="mono">orders&gt;payments:latency</td><td><span class="verdict danger">Violation</span></td><td>no-double-charge, no-double-charge, no-double-charge, no-double-charge, no-double-charge</td></tr><tr class="violated" data-violated="true" data-kind="crash"><th scope="row" class="mono">06</th><td class="mono">orders&gt;payments:crash</td><td><span class="verdict danger">Violation</span></td><td>paid-orders-ship</td></tr><tr data-violated="false" data-kind="error"><th scope="row" class="mono">07</th><td class="mono">orders&gt;payments:error</td><td><span class="verdict success">Pass</span></td><td>No invariant violated</td></tr><tr data-violated="false" data-kind="partition"><th scope="row" class="mono">08</th><td class="mono">orders&gt;payments:partition</td><td><span class="verdict success">Pass</span></td><td>No invariant violated</td></tr><tr data-violated="false" data-kind="latency"><th scope="row" class="mono">09</th><td class="mono">orders&gt;shipping:latency</td><td><span class="verdict success">Pass</span></td><td>No invariant violated</td></tr><tr class="violated" data-violated="true" data-kind="crash"><th scope="row" class="mono">10</th><td class="mono">orders&gt;shipping:crash</td><td><span class="verdict danger">Violation</span></td><td>paid-orders-ship, paid-orders-ship, paid-orders-ship, paid-orders-ship</td></tr><tr class="violated" data-violated="true" data-kind="error"><th scope="row" class="mono">11</th><td class="mono">orders&gt;shipping:error</td><td><span class="verdict danger">Violation</span></td><td>paid-orders-ship, paid-orders-ship, paid-orders-ship, paid-orders-ship, paid-orders-ship</td></tr><tr class="violated" data-violated="true" data-kind="partition"><th scope="row" class="mono">12</th><td class="mono">orders&gt;shipping:partition</td><td><span class="verdict danger">Violation</span></td><td>paid-orders-ship, paid-orders-ship, paid-orders-ship, paid-orders-ship, paid-orders-ship</td></tr><tr data-violated="false" data-kind="latency"><th scope="row" class="mono">13</th><td class="mono">orders&gt;notifications:latency</td><td><span class="verdict success">Pass</span></td><td>No invariant violated</td></tr><tr data-violated="false" data-kind="crash"><th scope="row" class="mono">14</th><td class="mono">orders&gt;notifications:crash</td><td><span class="verdict success">Pass</span></td><td>No invariant violated</td></tr><tr data-violated="false" data-kind="error"><th scope="row" class="mono">15</th><td class="mono">orders&gt;notifications:error</td><td><span class="verdict success">Pass</span></td><td>No invariant violated</td></tr><tr data-violated="false" data-kind="partition"><th scope="row" class="mono">16</th><td class="mono">orders&gt;notifications:partition</td><td><span class="verdict success">Pass</span></td><td>No invariant violated</td></tr><tr data-violated="false" data-kind="error"><th scope="row" class="mono">17</th><td class="mono">payments&gt;fraud:error</td><td><span class="verdict success">Pass</span></td><td>No invariant violated</td></tr><tr data-violated="false" data-kind="partition"><th scope="row" class="mono">18</th><td class="mono">payments&gt;fraud:partition</td><td><span class="verdict success">Pass</span></td><td>No invariant violated</td></tr><tr data-violated="false" data-kind="latency"><th scope="row" class="mono">19</th><td class="mono">payments&gt;fraud:latency</td><td><span class="verdict success">Pass</span></td><td>No invariant violated</td></tr><tr data-violated="false" data-kind="crash"><th scope="row" class="mono">20</th><td class="mono">payments&gt;fraud:crash</td><td><span class="verdict success">Pass</span></td><td>No invariant violated</td></tr>
 </tbody></table></div><div id="filter-empty" class="empty" hidden><h3>No matching experiments.</h3><p>Try a different fault or invariant, or clear the filters.</p></div>
 
 </section>
-<section id="reproductions" aria-labelledby="repro-title">
-<div class="section-head"><div><h2 id="repro-title">Minimized reproductions</h2></div><span class="badge">Deterministic replay checked</span></div>
-<p class="muted">Each case is minimized and replayed before it is reported. Run commands from the repository root; exit code 1 means the invariant violation reproduced.</p>
-<div class="failure-grid"><article class="panel failure"><div class="section-head"><span class="verdict danger">Invariant violated</span><span class="mono muted">CASE 01</span></div><h3>stock-never-negative</h3><p>A stock decrement completes before a timeout. Retrying the mutation reserves the same units twice and can drive stock below zero.</p><dl><div><dt>Trigger</dt><dd class="mono">orders&gt;inventory:latency</dd></div><div><dt>Workload reduction (simulated)</dt><dd>8 &rarr; 1 orders &middot; 1 fault</dd></div></dl><details><summary>Original observed evidence</summary><p>stock of gadget is -1</p></details><div class="command-head"><span>Minimal reproduction</span><button type="button" data-copy="repro-0" aria-describedby="copy-status-0" data-enhance>Copy command</button></div><pre><code id="repro-0" tabindex="0">go run ./cmd/breakpoint replay -seed 1234 -faults &#39;orders&gt;inventory:latency&#39; -orders o3:gizmo:2</code></pre><p id="copy-status-0" class="copy-status muted" role="status" aria-atomic="true"></p></article>
-<article class="panel failure"><div class="section-head"><span class="verdict danger">Invariant violated</span><span class="mono muted">CASE 02</span></div><h3>no-double-charge</h3><p>A payment completes, but its response is lost. The caller retries a non-idempotent charge and bills the same order again.</p><dl><div><dt>Trigger</dt><dd class="mono">orders&gt;payments:latency</dd></div><div><dt>Workload reduction (simulated)</dt><dd>8 &rarr; 1 orders &middot; 1 fault</dd></div></dl><details><summary>Original observed evidence</summary><p>order o1 charged 2 times</p></details><div class="command-head"><span>Minimal reproduction</span><button type="button" data-copy="repro-1" aria-describedby="copy-status-1" data-enhance>Copy command</button></div><pre><code id="repro-1" tabindex="0">go run ./cmd/breakpoint replay -seed 1234 -faults &#39;orders&gt;payments:latency&#39; -orders o1:widget:1</code></pre><p id="copy-status-1" class="copy-status muted" role="status" aria-atomic="true"></p></article>
-<article class="panel failure"><div class="section-head"><span class="verdict danger">Invariant violated</span><span class="mono muted">CASE 03</span></div><h3>paid-orders-ship</h3><p>Payment succeeds and shipping fails. Without a refund or recovery step, a paid order never ships.</p><dl><div><dt>Trigger</dt><dd class="mono">orders&gt;payments:crash</dd></div><div><dt>Workload reduction (simulated)</dt><dd>8 &rarr; 1 orders &middot; 1 fault</dd></div></dl><details><summary>Original observed evidence</summary><p>order o1 paid but not shipped</p></details><div class="command-head"><span>Minimal reproduction</span><button type="button" data-copy="repro-2" aria-describedby="copy-status-2" data-enhance>Copy command</button></div><pre><code id="repro-2" tabindex="0">go run ./cmd/breakpoint replay -seed 1234 -faults &#39;orders&gt;payments:crash&#39; -orders o1:widget:1</code></pre><p id="copy-status-2" class="copy-status muted" role="status" aria-atomic="true"></p></article>
+<section class="report-section" id="reproductions" aria-labelledby="repro-title">
+<div class="section-head"><h2 id="repro-title">Minimized reproductions</h2><span class="section-meta">Deterministic replay checked</span></div>
+<p class="muted measure">Each case is minimized and replayed before it is reported. Run commands from the repository root. Exit code 1 means the invariant violation reproduced.</p>
+<div class="failure-grid">
+<article class="failure" id="case-1" tabindex="-1">
+<div class="section-head"><span class="verdict danger">Invariant violated</span><span class="mono section-meta">Case 01</span></div>
+<h3>stock-never-negative</h3><p>A stock decrement completes before a timeout. Retrying the mutation reserves the same units twice and can drive stock below zero.</p>
+<dl><div><dt>Trigger</dt><dd class="mono">orders&gt;inventory:latency</dd></div><div><dt>Workload reduction (simulated)</dt><dd class="reduction"><span>Original <strong class="mono">8</strong> orders</span><span class="reduction-arrow" aria-hidden="true">&rarr;</span><span class="retained">Minimal <strong class="mono">1</strong> order &middot; <strong class="mono">1</strong> fault</span></dd></div></dl>
+<details><summary>Original observed evidence</summary><p>stock of gadget is -1</p></details>
+<div class="command-head"><span>Minimal reproduction</span><button type="button" data-copy="repro-0" aria-describedby="copy-status-0" data-enhance>Copy command</button></div>
+<pre><code id="repro-0" tabindex="0">go run ./cmd/breakpoint replay -seed 1234 -faults &#39;orders&gt;inventory:latency&#39; -orders o3:gizmo:2</code></pre><p id="copy-status-0" class="copy-status muted" role="status" aria-atomic="true"></p>
+</article>
+
+<article class="failure" id="case-2" tabindex="-1">
+<div class="section-head"><span class="verdict danger">Invariant violated</span><span class="mono section-meta">Case 02</span></div>
+<h3>no-double-charge</h3><p>A payment completes, but its response is lost. The caller retries a non-idempotent charge and bills the same order again.</p>
+<dl><div><dt>Trigger</dt><dd class="mono">orders&gt;payments:latency</dd></div><div><dt>Workload reduction (simulated)</dt><dd class="reduction"><span>Original <strong class="mono">8</strong> orders</span><span class="reduction-arrow" aria-hidden="true">&rarr;</span><span class="retained">Minimal <strong class="mono">1</strong> order &middot; <strong class="mono">1</strong> fault</span></dd></div></dl>
+<details><summary>Original observed evidence</summary><p>order o1 charged 2 times</p></details>
+<div class="command-head"><span>Minimal reproduction</span><button type="button" data-copy="repro-1" aria-describedby="copy-status-1" data-enhance>Copy command</button></div>
+<pre><code id="repro-1" tabindex="0">go run ./cmd/breakpoint replay -seed 1234 -faults &#39;orders&gt;payments:latency&#39; -orders o1:widget:1</code></pre><p id="copy-status-1" class="copy-status muted" role="status" aria-atomic="true"></p>
+</article>
+
+<article class="failure" id="case-3" tabindex="-1">
+<div class="section-head"><span class="verdict danger">Invariant violated</span><span class="mono section-meta">Case 03</span></div>
+<h3>paid-orders-ship</h3><p>Payment succeeds and shipping fails. Without a refund or recovery step, a paid order never ships.</p>
+<dl><div><dt>Trigger</dt><dd class="mono">orders&gt;payments:crash</dd></div><div><dt>Workload reduction (simulated)</dt><dd class="reduction"><span>Original <strong class="mono">8</strong> orders</span><span class="reduction-arrow" aria-hidden="true">&rarr;</span><span class="retained">Minimal <strong class="mono">1</strong> order &middot; <strong class="mono">1</strong> fault</span></dd></div></dl>
+<details><summary>Original observed evidence</summary><p>order o1 paid but not shipped</p></details>
+<div class="command-head"><span>Minimal reproduction</span><button type="button" data-copy="repro-2" aria-describedby="copy-status-2" data-enhance>Copy command</button></div>
+<pre><code id="repro-2" tabindex="0">go run ./cmd/breakpoint replay -seed 1234 -faults &#39;orders&gt;payments:crash&#39; -orders o1:widget:1</code></pre><p id="copy-status-2" class="copy-status muted" role="status" aria-atomic="true"></p>
+</article>
 </div>
 </section>
-<section class="panel" id="comparison" aria-labelledby="comparison-title"><div class="section-head"><div><h2 id="comparison-title">Strategy comparison</h2></div><span class="badge">Simulated baselines</span></div><p class="muted">Seeds 1 through 20 &middot; 5 experiments per strategy per seed &middot; 8 orders per seed. Mean to first failure includes successful discovery runs only; misses are reported separately.</p><div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable baseline comparison"><table><caption>Strategy comparison &middot; all results simulated</caption><thead><tr><th scope="col">Strategy</th><th scope="col">Runs with a failure</th><th scope="col">Mean experiments to first</th><th scope="col">Mean distinct invariants / run</th></tr></thead><tbody><tr><th scope="row">ranked</th><td>20 / 20</td><td>1.00</td><td>2.00</td></tr><tr><th scope="row">random</th><td>19 / 20</td><td>2.21</td><td>1.60</td></tr><tr><th scope="row">exhaustive</th><td>20 / 20</td><td>3.00</td><td>1.00</td></tr></tbody></table></div><p class="notice">Ranking uses mutation and invariant-owner hints in this deliberately buggy fixture. A win here is fixture-specific evidence, not a claim about production systems.</p></section>
-<footer><span class="brand">Breakpoint</span><p>A deterministic reliability lab. No real services receive faults.</p><a href="#overview">Back to overview &uarr;</a></footer>
+<section class="report-section" id="comparison" aria-labelledby="comparison-title">
+<div class="section-head"><h2 id="comparison-title">Strategy comparison</h2><span class="section-meta">Simulated baselines</span></div>
+<p class="muted measure">Seeds 1 through 20 &middot; 5 experiments per strategy per seed &middot; 8 orders per seed. Mean to first failure includes successful discovery runs only.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable baseline comparison"><table><caption>Strategy comparison &middot; all results simulated</caption><thead><tr><th scope="col">Strategy</th><th scope="col" class="num">Runs with a failure</th><th scope="col" class="num">Mean experiments to first</th><th scope="col" class="num">Mean distinct invariants / run</th></tr></thead><tbody><tr><th scope="row" class="mono">ranked</th><td class="mono num">20 / 20</td><td class="mono num">1.00</td><td class="mono num">2.00</td></tr><tr><th scope="row" class="mono">random</th><td class="mono num">19 / 20</td><td class="mono num">2.21</td><td class="mono num">1.60</td></tr><tr><th scope="row" class="mono">exhaustive</th><td class="mono num">20 / 20</td><td class="mono num">3.00</td><td class="mono num">1.00</td></tr></tbody></table></div>
+<p class="notice">Ranking uses mutation and invariant-owner hints from the deliberately buggy fixture. These results describe this fixture only.</p>
+</section>
 </main>
+<footer><span class="brand">Breakpoint</span><p>A deterministic reliability lab for the bundled checkout simulation.</p><a href="#overview">Back to overview &uarr;</a></footer>
 <noscript><p class="noscript">All report data is available without JavaScript. Enable JavaScript for filters, theme switching and copy controls.</p></noscript>
 <script>
 (() => {
@@ -223,15 +376,48 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere}}
     }
   };
   const themeButton = document.getElementById('theme');
+  const systemTheme = window.matchMedia('(prefers-color-scheme: light)');
   const applyTheme = () => {
-    const light = params.get('theme') === 'light';
+    const theme = params.get('theme');
+    const light = theme === 'light' || (theme !== 'dark' && systemTheme.matches);
     document.documentElement.dataset.theme = light ? 'light' : 'dark';
     themeButton.textContent = light ? 'Dark theme' : 'Light theme';
     themeButton.setAttribute('aria-label', light ? 'Switch to dark theme' : 'Switch to light theme');
   };
+  const initializeGraph = () => {
+    const service = document.getElementById('service');
+    if (!service) return;
+    const nodes = Array.from(document.querySelectorAll('#dependency-diagram [data-service]'));
+    const edges = Array.from(document.querySelectorAll('#dependency-diagram [data-caller]'));
+    const tableRows = Array.from(document.querySelectorAll('#dependency-table tbody tr'));
+    const setSelected = (element, active) => {
+      if (element.classList && typeof element.classList.toggle === 'function') {
+        element.classList.toggle('selected', active);
+      }
+    };
+    const applyService = () => {
+      const selected = service.value;
+      nodes.forEach(node => setSelected(node, Boolean(selected) && node.dataset.service === selected));
+      edges.forEach(edge => setSelected(edge, Boolean(selected) && (edge.dataset.caller === selected || edge.dataset.callee === selected)));
+      tableRows.forEach(row => setSelected(row, Boolean(selected) && (row.dataset.caller === selected || row.dataset.callee === selected)));
+      if (selected) params.set('service', selected); else params.delete('service');
+      updateLocation();
+    };
+    const initial = params.get('service') || '';
+    if (nodes.some(node => node.dataset.service === initial)) service.value = initial;
+    service.addEventListener('change', applyService);
+    nodes.forEach(node => {
+      node.addEventListener('click', () => {
+        service.value = service.value === node.dataset.service ? '' : node.dataset.service;
+        applyService();
+      });
+    });
+    applyService();
+  };
   const initializeFilters = () => {
     const search = document.getElementById('search');
     if (!search) return;
+    const faultKind = document.getElementById('fault-kind');
     const only = document.getElementById('violations-only');
     const rows = Array.from(document.querySelectorAll('#experiments tbody tr'));
     const reset = document.getElementById('reset-filter');
@@ -241,24 +427,33 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere}}
     const apply = () => {
       const query = search.value.trim();
       const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+      const kind = faultKind ? faultKind.value : '';
       let visible = 0;
       rows.forEach(row => {
         const fault = row.cells[1].textContent;
         const invariants = row.dataset.violated === 'true' ? row.cells[3].textContent : '';
         const searchable = (fault + ' ' + invariants).toLowerCase();
-        row.hidden = (only.checked && row.dataset.violated !== 'true') || !terms.every(term => searchable.includes(term));
+        row.hidden = (only.checked && row.dataset.violated !== 'true') ||
+          (kind !== '' && row.dataset.kind !== kind) ||
+          !terms.every(term => searchable.includes(term));
         if (!row.hidden) visible++;
       });
       empty.hidden = visible !== 0;
       region.hidden = visible === 0;
-      reset.hidden = search.value === '' && !only.checked;
+      reset.hidden = search.value === '' && !only.checked && kind === '';
       const message = visible + ' of ' + rows.length + ' simulated experiments';
       if (message !== status.textContent) status.textContent = message;
       if (query) params.set('q', query); else params.delete('q');
+      if (kind) params.set('kind', kind); else params.delete('kind');
       if (only.checked) params.set('violated', '1'); else params.delete('violated');
       updateLocation();
     };
     search.value = params.get('q') || '';
+    if (faultKind) {
+      const initialKind = params.get('kind') || '';
+      if (rows.some(row => row.dataset.kind === initialKind)) faultKind.value = initialKind;
+      faultKind.addEventListener('change', apply);
+    }
     only.checked = params.get('violated') === '1';
     search.addEventListener('input', apply);
     only.addEventListener('change', apply);
@@ -271,6 +466,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere}}
     reset.addEventListener('click', () => {
       search.focus();
       search.value = '';
+      if (faultKind) faultKind.value = '';
       only.checked = false;
       apply();
     });
@@ -307,7 +503,13 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere}}
   try {
     document.querySelector('main').setAttribute('aria-busy', 'true');
     applyTheme();
-    themeButton.addEventListener('click', () => { params.set('theme', params.get('theme') === 'light' ? 'dark' : 'light'); applyTheme(); updateLocation(); });
+    systemTheme.addEventListener('change', applyTheme);
+    themeButton.addEventListener('click', () => {
+      params.set('theme', document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
+      applyTheme();
+      updateLocation();
+    });
+    initializeGraph();
     initializeFilters();
     initializeCopy();
     document.documentElement.classList.add('enhanced');

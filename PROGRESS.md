@@ -2,26 +2,26 @@
 
 ## Current state
 
-Branch `agent/v2-polish` is based on `origin/main`. Discovery accepts `-stop-on-first` and reports the stop rule. Full-budget discovery is the default, and the seeded demo and comparison retain their full-budget behavior.
+Branch `agent/v3-design` is based on `origin/main` and redesigns Breakpoint's self-contained offline HTML report into an incident forensics console while preserving all simulation behavior, CLI flags, data schemas, and simulated result labels.
 
-Campaigns validate bounds and strategy. Replay rejects duplicate orders, malformed order fields, unknown fault kinds and overlapping faults on an edge. CLI help exits successfully, stray arguments return a usage error, and generated replay commands quote order arguments when needed.
-
-The offline report includes dark and light themes, keyboard navigation, URL-backed filters, clipboard feedback and a print view of the complete experiment table. The README links to the captured desktop dark, desktop light and mobile screenshots.
+Key changes on this branch:
+- System appearance support: the offline report honors `prefers-color-scheme: light` until the theme toggle sets an explicit `?theme=` URL parameter.
+- Console workbench layout: gives the dependency graph primary horizontal room alongside a violation inspector that links directly to each replay-verified case (`#case-N`).
+- Semantic dark, light and print color tokens, tabular numerals, refined typography/spacing scale, and reduced-motion/forced-colors/print support.
+- Synchronized graph and dependency table service highlighting (`#service` and `?service=`, plus clickable SVG nodes) and fault-type campaign filtering (`#fault-kind` and `?kind=`) alongside search and violations-only filtering.
+- Updated static report checker, interaction unit tests, exported dependency graph SVG, README screenshots, and design documentation (`.plans/breakpoint-design-spec.md`, `docs/design/report-console.md`).
 
 ## Measured verification
 
 | Check | Result |
 |---|---|
-| Baseline `verify --fast` | Initial attempt could not find Go or gofmt. Rerun on the unchanged branch with Linux Go 1.23.12 passed docs, hygiene, gofmt, vet and tests. Evidence run `20261211T113658Z`. |
-| `verify --fast` and `verify --full` | Passed with Linux Go 1.23.12. All 9 Go test packages passed, including byte parity for the generated demo HTML, JSON and Markdown. Full verification also passed the diff guard and commit checks. Evidence run `20261211T114916Z`. |
-| Node v26.13.1 | 11 passed, 0 failed. Syntax checks passed for the checker, both test files and the graph exporter. The checker passed for the checked-in demo, an early-stop report and an empty campaign report. |
-| Simulated early-stop CLI smoke run | Exhaustive discovery with seed 1234 and budget 20 executed 3 experiments, recorded the first violation at experiment 3 and rendered the verified reproduction. The zero-order, zero-budget report showed no experiments. |
-| Modeled contrast | All 40 CSS color pairs met their WCAG AA thresholds. Lowest text ratios were 7.60:1 dark, 5.95:1 light and 6.89:1 print. Lowest checked control ratios were 4.26:1 dark and 4.20:1 light. |
-| Headless Chrome 158.0.8127.108 | Checked 1280px desktop and 375px mobile with no page-level horizontal overflow. Tab reached the skip link, and Enter focused main and toggled the theme. URL state restored 1 of 20 simulated experiments. Escape, Tab and Enter cleared filters and restored all 20. Clipboard reported success. Print media showed all 20 rows and hid the filter controls. Zero script exceptions were observed. |
-| Screenshots | Dark and light desktop PNGs are 1280 ? 1200. The mobile PNG is 375 ? 1760. Desktop captures used Chrome's screenshot flag. Mobile used Chrome device emulation because the screenshot flag cropped a wider layout at 375px. All three captures were visually inspected. |
+| Go `gofmt`, `go vet`, `go test` | Verified locally with Windows Go (all 9 Go packages pass, including byte parity between `demo/index.html`, `demo/evidence.json`, `demo/results.md` and freshly generated demo output). Final `./verify --full` run recorded before push. |
+| Node report static check (`node scripts/check-report.mjs`) | Passed for `demo/index.html` and empty campaign (`artifacts/design-empty.html`): inline JS syntax, Go source parity, accessibility structure, README metric parity, and 59 declared color pairs. |
+| Node unit tests (`node --test scripts/check-report.test.mjs scripts/report-interactions.test.mjs`) | 14 passed, 0 failed (covers source parity, contrast regression, README parity, system appearance, URL filter restoration, Escape/clear behavior, service highlight sync, fault-type filtering, and clipboard fallback). |
+| Modeled contrast | All 59 declared CSS color pairs passed WCAG AA thresholds. Lowest text ratios: 5.43:1 dark, 5.95:1 light, 6.77:1 print. Lowest UI/control ratios: 4.21:1 dark, 4.11:1 light. |
+| Playwright + Chrome 158.0.8127.108 + axe-core 4.14.1 | Zero axe violations across all 9 checks: 1440 px and 375 px in dark and light themes (both collapsed and expanded dependency table) plus 375 px light empty campaign. Zero page-level horizontal overflow at 1440 px and 375 px. System light preference applied with no `?theme=` query. Reduced motion reported `0s` transition duration. Keyboard walkthrough passed (skip link, theme toggle, service highlight, table disclosure, case anchor focus, search/Escape/fault-type/violations filters, reload persistence, clear focus restore, clipboard copy, clipboard failure fallback, error alert, no-JS fallback, print media). |
+| Refreshed README captures | Visually inspected updated `docs/images/report-desktop-dark.png` (1440 x 1100), `docs/images/report-desktop-light.png` (1440 x 1100), `docs/images/report-mobile.png` (375 x 1580), and `docs/images/dependency-graph.svg`. |
 
-The Go verifier ran on a mirror of the tracked files under `artifacts/verification-tree`. The mirror keeps the repo-local Go distribution outside the verifier's gofmt scan. The Chrome smoke report and modeled color results are in `artifacts/chrome-report-check.json` and `artifacts/report-check.json`.
+All reliability numbers remain simulated and fixture-specific. Automated axe and targeted keyboard checks do not constitute full manual screen-reader or WCAG conformance certification; OS default-browser launch remains unverified in headless mode.
 
-All reliability numbers remain simulated and fixture-specific. Verification covered declared color contrast and targeted keyboard behavior. Full WCAG conformance, assistive technology and the OS default-browser launcher remain unverified.
-
-Protected paths changed: none. Pushes and merges: none.
+Protected paths changed: none.
