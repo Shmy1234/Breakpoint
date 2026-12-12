@@ -29,11 +29,11 @@ test('keyboard and accessible names have valid targets', () => {
   assert.throws(() => checkStructure(html.replace('id="copy-status-0"', 'id="missing"')), /Missing reference target/);
 });
 
-test('declared dark, light and print pairs pass and detect a contrast regression', () => {
+test('declared screen and print pairs pass and detect a contrast regression', () => {
   const results = checkContrast(html);
-  assert.deepEqual(new Set(results.map(entry => entry.theme)), new Set(['dark', 'light', 'print']));
+  assert.deepEqual(new Set(results.map(entry => entry.theme)), new Set(['dark', 'print']));
   assert.ok(results.every(entry => entry.passes));
-  assert.throws(() => checkContrast(html.replace('--text:#edf2f8', '--text:#121b26')), /below 4.5/);
+  assert.throws(() => checkContrast(html.replace('--text:#e5edf4', '--text:#121b26')), /below 4.5/);
 });
 
 test('README metrics, protocol and reductions agree with simulated evidence', () => {
