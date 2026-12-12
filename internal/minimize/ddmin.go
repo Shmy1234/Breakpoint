@@ -1,6 +1,10 @@
 package minimize
 
 func DDMin[T any](items []T, fails func([]T) bool) []T {
+	return DDMinWithReductions(items, fails, nil)
+}
+
+func DDMinWithReductions[T any](items []T, fails func([]T) bool, accepted func([]T)) []T {
 	current := items
 	granularity := 2
 	for len(current) >= 2 {
@@ -8,6 +12,9 @@ func DDMin[T any](items []T, fails func([]T) bool) []T {
 		next, nextGranularity, reduced := reduce(parts, granularity, fails)
 		if reduced {
 			current, granularity = next, nextGranularity
+			if accepted != nil {
+				accepted(current)
+			}
 			continue
 		}
 		if granularity >= len(current) {
