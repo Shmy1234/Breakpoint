@@ -29,3 +29,25 @@ func TestPrintedReproductionRunsInTheHostShell(t *testing.T) {
 		}
 	}
 }
+
+func TestLiveCrashReplaysThroughRealProcesses(t *testing.T) {
+	binary := filepath.Join(t.TempDir(), "breakpoint.exe")
+	if output, err := exec.Command("go", "build", "-o", binary, "../../cmd/breakpoint").CombinedOutput(); err != nil {
+		t.Fatalf("build: %v: %s", err, output)
+	}
+	crashed := exec.Command(binary, "live", "-orders", "o1,o2", "-crash-after-charge", "o1")
+	out, _ := crashed.CombinedOutput()
+	if crashed.ProcessState.ExitCode() != exitViolated || !strings.Contains(string(out), "o1 ledger charges=2") || !strings.Contains(string(out), "exits observed: 1") {
+		t.Fatalf("crash replay: %s", out)
+	}
+	clean := exec.Command(binary, "live", "-orders", "o1,o2")
+	out, _ = clean.CombinedOutput()
+	if clean.ProcessState.ExitCode() != exitOK || !strings.Contains(string(out), "no invariant violated") {
+		t.Fatalf("clean replay: %s", out)
+	}
+	bad := exec.Command(binary, "live", "-orders", "o1", "-crash-after-charge", "o9")
+	out, _ = bad.CombinedOutput()
+	if bad.ProcessState.ExitCode() != exitUsage {
+		t.Fatalf("bad target: %s", out)
+	}
+}

@@ -1,4 +1,9 @@
 # Breakpoint: context
+## Delivery contract
+- Web + CLI. Open directly in the working tool. No marketing homepage.
+- Release scenario: Minimize a deterministic failure in the owned demo, replay through CLI and topology view.
+- Use this repository's own ignored .env. Keep the CPU fixture runnable without paid services.
+- Verify failure handling, clean install, packaging and online CPU execution. Record commands and gaps in PROGRESS.md.
 ## Purpose
 Random fault testing can repeat low-value experiments and miss failures that violate business invariants. Breakpoint helps platform engineers, SREs and backend developers select faults from dependency traces and minimize failures into reproducible cases.
 ## Required release
@@ -34,7 +39,7 @@ Random fault testing can repeat low-value experiments and miss failures that vio
 - Report distinct bugs, experiment budgets, minimized cases and tracing overhead.
 - Compare random and dependency-aware selection under equivalent budgets.
 - Record repeats, variation and shared-host limitations.
-- Registry status is planning, with no verified release.
+- Existing implementation. Verify from a clean install before any release claim.
 ## Key risks
 - Docker/Kubernetes privileges in online runners are unverified.
 - Incomplete traces or weak invariants can hide important failures.
@@ -42,3 +47,6 @@ Random fault testing can repeat low-value experiments and miss failures that vio
 - Which owned reference application and business invariants should be used?
 - Which online environment supports Docker, or the multi-process fallback, at no mandatory cost?
 - Should Kubernetes work remain deferred until the core fault workflow is validated?
+
+## Live process replay
+- `breakpoint live` reproduces no-double-charge with a real payments worker process exit. It is owned-demo only. See docs/upstream-audit.md.

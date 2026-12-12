@@ -25,3 +25,11 @@ All reliability numbers remain simulated and fixture-specific. Automated axe che
 Not done, by owner scope (video focus): forced colors, 200% zoom and 320 px sweeps, a full Prompt F QA pass and `docs/design/qa.md`.
 
 Protected paths changed: none.
+
+## 2026-12-12: live process replay
+
+- Upstream audit in `docs/upstream-audit.md`.
+- New `breakpoint live -orders o1,o2 -crash-after-charge o1` runs the payments step as real child processes. A real worker exit after a durable charge, followed by a retry, double-charges o1 in the ledger (exit 1). Without the fault it exits 0. A bad target exits 2.
+- Evidence: Go 1.24.6 (local toolchain in ignored `build/.go`), `GOFLAGS=-p=1`. `go vet ./...` is clean, and `go test ./...` passes in all 10 packages, including the built-binary CLI test.
+- Gap: `./verify` gofmt walks `.`, so it scans `build/.go`. Run gofmt on `cmd internal` or keep the toolchain outside the repo. `./verify --fast` was not run end to end.
+- Next gate: link the live ledger result into the topology report (payments edge) and run `./verify --fast` with the toolchain outside the repo.
