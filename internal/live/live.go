@@ -8,6 +8,8 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+
+	"breakpoint/internal/minimize"
 )
 
 const maxAttempts = 2
@@ -185,4 +187,49 @@ func Worker(ledger string, in io.Reader, out io.Writer) int {
 		fmt.Fprintln(out, "ok")
 	}
 	return 0
+}
+
+type Minimal struct {
+	Orders           []string
+	CrashAfterCharge string
+	Result           Result
+}
+
+func (m Minimal) Command() string {
+	return fmt.Sprintf("breakpoint live -orders %s -crash-after-charge %s", strings.Join(m.Orders, ","), m.CrashAfterCharge)
+}
+
+func Minimize(cfg Config) (Minimal, error) {
+	first, err := Run(cfg)
+	if err != nil {
+		return Minimal{}, err
+	}
+	if len(first.Violations) == 0 {
+		return Minimal{}, errors.New("no invariant violated; nothing to minimize")
+	}
+	var runErr error
+	fails := func(orders []string) bool {
+		trial := cfg
+		trial.Orders = orders
+		if validate(trial) != nil {
+			return false
+		}
+		result, err := Run(trial)
+		if err != nil {
+			runErr = err
+			return false
+		}
+		return len(result.Violations) > 0
+	}
+	orders := minimize.DDMin(cfg.Orders, fails)
+	if runErr != nil {
+		return Minimal{}, runErr
+	}
+	final := cfg
+	final.Orders = orders
+	result, err := Run(final)
+	if err != nil {
+		return Minimal{}, err
+	}
+	return Minimal{Orders: orders, CrashAfterCharge: cfg.CrashAfterCharge, Result: result}, nil
 }

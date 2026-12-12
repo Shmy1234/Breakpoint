@@ -50,3 +50,4 @@ Random fault testing can repeat low-value experiments and miss failures that vio
 
 ## Live process replay
 - `breakpoint live` reproduces no-double-charge with a real payments worker process exit. It is owned-demo only. See docs/upstream-audit.md.
+- `breakpoint live ... -report` minimizes the real-process case with ddmin and renders it on the orders>payments edge of the topology report.

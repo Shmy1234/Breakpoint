@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
@@ -49,5 +50,28 @@ func TestLiveCrashReplaysThroughRealProcesses(t *testing.T) {
 	out, _ = bad.CombinedOutput()
 	if bad.ProcessState.ExitCode() != exitUsage {
 		t.Fatalf("bad target: %s", out)
+	}
+}
+
+func TestLiveMinimizesAndWritesTopologyReport(t *testing.T) {
+	binary := filepath.Join(t.TempDir(), "breakpoint.exe")
+	if output, err := exec.Command("go", "build", "-o", binary, "../../cmd/breakpoint").CombinedOutput(); err != nil {
+		t.Fatalf("build: %v: %s", err, output)
+	}
+	path := filepath.Join(t.TempDir(), "live.html")
+	cmd := exec.Command(binary, "live", "-orders", "o1,o2,o3", "-crash-after-charge", "o2", "-report", path)
+	out, _ := cmd.CombinedOutput()
+	if cmd.ProcessState.ExitCode() != exitViolated || !strings.Contains(string(out), "repro: breakpoint live -orders o2 -crash-after-charge o2") {
+		t.Fatalf("live: %s", out)
+	}
+	page, err := os.ReadFile(path)
+	if err != nil || !strings.Contains(string(page), "live-evidence") {
+		t.Fatalf("report: %v", err)
+	}
+	fields := strings.Fields("live -orders o2 -crash-after-charge o2")
+	replay := exec.Command(binary, fields...)
+	replayed, _ := replay.CombinedOutput()
+	if replay.ProcessState.ExitCode() != exitViolated {
+		t.Fatalf("replay: %s", replayed)
 	}
 }

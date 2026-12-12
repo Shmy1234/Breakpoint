@@ -46,3 +46,24 @@ func TestUnknownCrashTargetIsRejected(t *testing.T) {
 		t.Fatal("expected error")
 	}
 }
+
+func TestMinimizeKeepsOnlyTheCrashedOrder(t *testing.T) {
+	cfg := Config{Orders: []string{"o1", "o2", "o3", "o4"}, CrashAfterCharge: "o3", Ledger: filepath.Join(t.TempDir(), "ledger"), Spawn: spawner()}
+	minimal, err := Minimize(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(minimal.Orders) != 1 || minimal.Orders[0] != "o3" {
+		t.Fatalf("minimal %v", minimal.Orders)
+	}
+	if minimal.Command() != "breakpoint live -orders o3 -crash-after-charge o3" {
+		t.Fatalf("command %q", minimal.Command())
+	}
+}
+
+func TestMinimizeWithoutViolationFails(t *testing.T) {
+	_, err := Minimize(Config{Orders: []string{"o1"}, Ledger: filepath.Join(t.TempDir(), "ledger"), Spawn: spawner()})
+	if err == nil {
+		t.Fatal("expected error")
+	}
+}

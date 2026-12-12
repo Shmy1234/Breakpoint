@@ -33,3 +33,11 @@ Protected paths changed: none.
 - Evidence: Go 1.24.6 (local toolchain in ignored `build/.go`), `GOFLAGS=-p=1`. `go vet ./...` is clean, and `go test ./...` passes in all 10 packages, including the built-binary CLI test.
 - Gap: `./verify` gofmt walks `.`, so it scans `build/.go`. Run gofmt on `cmd internal` or keep the toolchain outside the repo. `./verify --fast` was not run end to end.
 - Next gate: link the live ledger result into the topology report (payments edge) and run `./verify --fast` with the toolchain outside the repo.
+
+## 2026-12-12 round 2: live minimization, topology report, verify green
+
+- `breakpoint live -orders o1,o2,o3,o4 -crash-after-charge o3 -report out.html` runs real payments worker processes and observes 1 worker exit, with o3 charged twice in the ledger (exit 1). Delta debugging re-runs real processes to minimize the case to 1 of 4 orders and prints `repro: breakpoint live -orders o3 -crash-after-charge o3`. That repro replays to exit 1. The report adds a "Live process evidence" section bound to the orders > payments edge, beside the simulated topology.
+- Tests: live unit tests (crash, clean, bad target, minimize, minimize with no violation), a report test (live section appears only in live reports), and CLI end-to-end tests with the built binary (crash, clean, bad target, then minimize, report and replay).
+- Evidence (measured): `./verify --fast` PASS (docs, hygiene, go-format, go-lint, go-tests), artifacts/verify/20261212T125221Z. `node scripts/check-report.mjs` on the live report passed with 37 color pairs.
+- Tooling resolved: Go 1.24.6 now lives in `%LOCALAPPDATA%/breakpoint-tools/go`, outside the repo, so gofmt no longer scans it.
+- Gaps / next gate: the live section is static. The edge-highlight script does not yet select orders>payments from `data-live-edge`. Only the crash-after-charge fault is live. Latency and partition remain simulated. No browser or axe pass was run on the live report. `demo` does not include live evidence, so demo/ parity is unchanged.
