@@ -178,6 +178,35 @@ pre{
 pre code{display:block;user-select:all}
 .copy-status{min-height:20px;font-size:13px;margin-top:4px}
 .failure-grid>.empty{grid-column:1/-1;margin-top:0}
+
+.replay-scene{margin-top:16px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:16px 18px}
+.replay-path,.replay-nodes,.replay-invariant{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.replay-path{justify-content:space-between}
+.replay-nodes .mono{padding:3px 8px;border:1px solid var(--control);border-radius:5px;background:var(--inset);color:var(--accent)}
+.replay-invariant>span{color:var(--muted);font-size:13px}
+.replay-invariant strong{font-size:14px;overflow-wrap:anywhere}
+.replay-frame{flex-direction:column;gap:10px;padding-top:14px;margin-top:14px;border-top:1px solid var(--line)}
+#replay-frame{font-size:13px}
+.replay-track{height:6px;border-radius:3px;background:var(--raised);overflow:hidden}
+#replay-fill{height:100%;transform-origin:left;background:var(--accent);border-radius:3px}
+.replay-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.replay-controls button[aria-disabled="true"]{cursor:default;color:var(--muted);background:var(--inset)}
+.replay-controls label{display:flex;align-items:center;flex:1 1 230px;flex-wrap:wrap;gap:4px 10px;min-width:0;font-size:14px}
+.replay-controls input{min-width:0;flex:1 1 85px;min-height:28px;margin:0;accent-color:var(--accent)}
+.replay-status,.visually-hidden{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.replay-history{margin-top:6px}
+.replay-history ol{font-size:14px;color:var(--muted);padding-left:26px;margin:0 0 8px}
+.replay-history li+li{margin-top:4px}
+.trace-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:14px}
+.trace-pair figure{border:1px solid var(--line);border-radius:8px;background:var(--panel);min-width:0}
+.trace-pair figcaption{border-bottom:1px solid var(--line);color:var(--text);font-weight:600}
+.trace-rows{list-style:none;margin:0;padding:0}
+.trace-rows li{padding:6px 12px 6px 14px;border-left:2px solid transparent}
+.trace-rows li+li{border-top:1px solid var(--line)}
+.trace-rows .trace-affected{border-left-color:var(--accent);background:var(--selection)}
+.trace-call{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:0 10px;font-size:14px}
+.trace-meta{font:12px/1.6 var(--mono);color:var(--muted);overflow-wrap:anywhere}
+.trace-note{font-size:13px;margin-top:10px}
 footer{max-width:1440px;margin:auto;padding:0 clamp(20px,4vw,64px) 32px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;color:var(--muted);font-size:14px}
 footer p{flex:1}
 footer .brand{font-size:16px}
@@ -203,7 +232,7 @@ footer .brand{font-size:16px}
   .metrics strong{font-size:32px}
   .report-section{padding-bottom:24px;margin-bottom:28px}
   .filters p{margin-left:0}
-  .failure-grid{grid-template-columns:minmax(0,1fr)}
+  .failure-grid,.trace-pair{grid-template-columns:minmax(0,1fr)}
   #experiments,#comparison table{min-width:600px}
 }
 @media(max-width:500px){
@@ -224,6 +253,9 @@ footer .brand{font-size:16px}
   .graph-scroll text{fill:CanvasText}
   .graph-scroll .edge-label{stroke:Canvas}
   .graph-scroll .selected rect,.graph-scroll .selected line{stroke:Highlight}
+  .replay-track{border:1px solid CanvasText}
+  #replay-fill{forced-color-adjust:none;background:Highlight}
+  .trace-rows .trace-affected{border-left-color:Highlight}
 }
 @page{margin:14mm}
 @media print{:root,:root[data-theme="light"]{color-scheme:light;--bg:#fff;--panel:#fff;--raised:#f4f4f4;--inset:#fff;--text:#111;--muted:#444;--line:#aaa;--accent:#294e9f;--warning:#805110;--warning-bg:#fff;--danger:#962e3d;--danger-bg:#fff;--success:#235d3c;--success-bg:#fff}
@@ -252,7 +284,7 @@ footer .brand{font-size:16px}
 <header class="header">
 <div class="topbar">
 <a class="brand" href="#overview"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13h5l3-7 4 12 2-5h6"/></svg></span>Breakpoint</a>
-<nav class="nav" aria-label="Report sections"><a href="#overview">Overview</a><a href="#dependencies">Dependencies</a><a href="#campaign">Experiments</a><a href="#reproductions">Reproductions</a><a href="#comparison">Baselines</a></nav>
+<nav class="nav" aria-label="Report sections"><a href="#overview">Overview</a><a href="#dependencies">Dependencies</a><a href="#fault-replay">Fault replay</a><a href="#campaign">Experiments</a><a href="#reproductions">Reproductions</a><a href="#comparison">Baselines</a></nav>
 <div class="header-actions"><button type="button" id="theme" data-enhance aria-label="Switch to light theme">Light theme</button></div>
 </div>
 </header>
@@ -306,6 +338,95 @@ footer .brand{font-size:16px}
 
 </section>
 </div>
+</section>
+
+<section class="report-section" id="fault-replay" aria-labelledby="replay-title">
+<div class="section-head"><h2 id="replay-title">Fault reduction replay</h2><span class="section-meta">Simulated dataset</span></div>
+<p class="muted measure">Each accepted step keeps the same invariant violation. Compare the retained order in the original and minimized traces.</p>
+<div class="replay-scene" id="replay-scene">
+  <div class="replay-path">
+    <div class="replay-nodes"><span class="mono">orders</span><span aria-hidden="true">&rarr;</span><span class="mono">inventory</span><span class="section-meta">latency fault</span></div>
+    <p class="replay-invariant"><span>Invariant violated</span> <strong class="mono">stock-never-negative</strong></p>
+  </div>
+  <div class="replay-frame" data-enhance>
+    <p id="replay-frame" class="mono">Original workload &middot; 8 orders &middot; 1 faults</p>
+    <div class="replay-track" aria-hidden="true"><div id="replay-fill"></div></div>
+    <div class="replay-controls">
+      <button id="replay-play" type="button">Play</button>
+      <button id="replay-step" type="button">Next step</button>
+      <button id="replay-reset" type="button">Reset</button>
+      <label for="replay-seek">Reduction step
+        <input id="replay-seek" type="range" min="1" max="4" step="1" value="1">
+      </label>
+    </div>
+    <p id="replay-status" class="replay-status" role="status"></p>
+  </div>
+  <details class="replay-history">
+    <summary>Read accepted reduction steps</summary>
+    <ol><li data-replay-frame data-orders="8" data-faults="1" data-label="Original workload">Original workload &middot; 8 orders &middot; 1 fault &middot; Simulated dataset</li><li data-replay-frame data-orders="3" data-faults="1" data-label="Reduction accepted">Reduction accepted &middot; 3 orders &middot; 1 fault &middot; Simulated dataset</li><li data-replay-frame data-orders="2" data-faults="1" data-label="Reduction accepted">Reduction accepted &middot; 2 orders &middot; 1 fault &middot; Simulated dataset</li><li data-replay-frame data-orders="1" data-faults="1" data-label="Replay verified">Replay verified &middot; 1 order &middot; 1 fault &middot; Simulated dataset</li></ol>
+  </details>
+</div>
+<div class="trace-pair">
+  <figure><figcaption>Original trace for order o3</figcaption><ol class="trace-rows">
+<li>
+<div class="trace-call"><strong>PlaceOrder</strong><span class="section-meta">ok</span></div>
+<div class="trace-call trace-meta"><span>client &gt; orders</span><span><span aria-hidden="true">+</span><span class="visually-hidden">Offset </span>0 ms &middot; 2007 ms duration</span></div>
+</li><li class="trace-affected">
+<div class="trace-call"><strong>CheckStock</strong><span class="section-meta">Affected &middot; timeout</span></div>
+<div class="trace-call trace-meta"><span>orders &gt; inventory</span><span><span aria-hidden="true">+</span><span class="visually-hidden">Offset </span>1 ms &middot; 1000 ms duration</span></div>
+</li><li class="trace-affected">
+<div class="trace-call"><strong>CheckStock</strong><span class="section-meta">Affected &middot; ok</span></div>
+<div class="trace-call trace-meta"><span>orders &gt; inventory</span><span><span aria-hidden="true">+</span><span class="visually-hidden">Offset </span>1001 ms &middot; 1 ms duration</span></div>
+</li><li class="trace-affected">
+<div class="trace-call"><strong>DecrementStock</strong><span class="section-meta">Affected &middot; timeout</span></div>
+<div class="trace-call trace-meta"><span>orders &gt; inventory</span><span><span aria-hidden="true">+</span><span class="visually-hidden">Offset </span>1002 ms &middot; 1000 ms duration</span></div>
+</li><li class="trace-affected">
+<div class="trace-call"><strong>DecrementStock</strong><span class="section-meta">Affected &middot; ok</span></div>
+<div class="trace-call trace-meta"><span>orders &gt; inventory</span><span><span aria-hidden="true">+</span><span class="visually-hidden">Offset </span>2002 ms &middot; 1 ms duration</span></div>
+</li><li>
+<div class="trace-call"><strong>Charge</strong><span class="section-meta">ok</span></div>
+<div class="trace-call trace-meta"><span>orders &gt; payments</span><span><span aria-hidden="true">+</span><span class="visually-hidden">Offset </span>2003 ms &middot; 2 ms duration</span></div>
+</li><li>
+<div class="trace-call"><strong>ScoreOrder</strong><span class="section-meta">ok</span></div>
+<div class="trace-call trace-meta"><span>payments &gt; fraud</span><span><span aria-hidden="true">+</span><span class="visually-hidden">Offset </span>2004 ms &middot; 1 ms duration</span></div>
+</li><li>
+<div class="trace-call"><strong>Ship</strong><span class="section-meta">ok</span></div>
+<div class="trace-call trace-meta"><span>orders &gt; shipping</span><span><span aria-hidden="true">+</span><span class="visually-hidden">Offset </span>2005 ms &middot; 1 ms duration</span></div>
+</li><li>
+<div class="trace-call"><strong>SendReceipt</strong><span class="section-meta">ok</span></div>
+<div class="trace-call trace-meta"><span>orders &gt; notifications</span><span><span aria-hidden="true">+</span><span class="visually-hidden">Offset </span>2006 ms &middot; 1 ms duration</span></div>
+</li></ol></figure>
+  <figure><figcaption>Minimized trace for order o3</figcaption><ol class="trace-rows">
+<li>
+<div class="trace-call"><strong>PlaceOrder</strong><span class="section-meta">ok</span></div>
+<div class="trace-call trace-meta"><span>client &gt; orders</span><span><span aria-hidden="true">+</span><span class="visually-hidden">Offset </span>0 ms &middot; 2007 ms duration</span></div>
+</li><li class="trace-affected">
+<div class="trace-call"><strong>CheckStock</strong><span class="section-meta">Affected &middot; timeout</span></div>
+<div class="trace-call trace-meta"><span>orders &gt; inventory</span><span><span aria-hidden="true">+</span><span class="visually-hidden">Offset </span>1 ms &middot; 1000 ms duration</span></div>
+</li><li class="trace-affected">
+<div class="trace-call"><strong>CheckStock</strong><span class="section-meta">Affected &middot; ok</span></div>
+<div class="trace-call trace-meta"><span>orders &gt; inventory</span><span><span aria-hidden="true">+</span><span class="visually-hidden">Offset </span>1001 ms &middot; 1 ms duration</span></div>
+</li><li class="trace-affected">
+<div class="trace-call"><strong>DecrementStock</strong><span class="section-meta">Affected &middot; timeout</span></div>
+<div class="trace-call trace-meta"><span>orders &gt; inventory</span><span><span aria-hidden="true">+</span><span class="visually-hidden">Offset </span>1002 ms &middot; 1000 ms duration</span></div>
+</li><li class="trace-affected">
+<div class="trace-call"><strong>DecrementStock</strong><span class="section-meta">Affected &middot; ok</span></div>
+<div class="trace-call trace-meta"><span>orders &gt; inventory</span><span><span aria-hidden="true">+</span><span class="visually-hidden">Offset </span>2002 ms &middot; 1 ms duration</span></div>
+</li><li>
+<div class="trace-call"><strong>Charge</strong><span class="section-meta">ok</span></div>
+<div class="trace-call trace-meta"><span>orders &gt; payments</span><span><span aria-hidden="true">+</span><span class="visually-hidden">Offset </span>2003 ms &middot; 2 ms duration</span></div>
+</li><li>
+<div class="trace-call"><strong>ScoreOrder</strong><span class="section-meta">ok</span></div>
+<div class="trace-call trace-meta"><span>payments &gt; fraud</span><span><span aria-hidden="true">+</span><span class="visually-hidden">Offset </span>2004 ms &middot; 1 ms duration</span></div>
+</li><li>
+<div class="trace-call"><strong>Ship</strong><span class="section-meta">ok</span></div>
+<div class="trace-call trace-meta"><span>orders &gt; shipping</span><span><span aria-hidden="true">+</span><span class="visually-hidden">Offset </span>2005 ms &middot; 1 ms duration</span></div>
+</li><li>
+<div class="trace-call"><strong>SendReceipt</strong><span class="section-meta">ok</span></div>
+<div class="trace-call trace-meta"><span>orders &gt; notifications</span><span><span aria-hidden="true">+</span><span class="visually-hidden">Offset </span>2006 ms &middot; 1 ms duration</span></div>
+</li></ol></figure>
+</div>
+<p class="trace-note muted">Offsets are relative to each order's start. Durations include nested calls. Marked calls touch the faulted dependency.</p>
 </section>
 <section class="report-section" id="campaign" aria-labelledby="campaign-title">
 <div class="section-head"><h2 id="campaign-title">Fault campaign</h2><span class="section-meta">ranked strategy</span></div>
@@ -500,6 +621,101 @@ footer .brand{font-size:16px}
       });
     });
   };
+
+  const initializeReplay = () => {
+    const scene = document.getElementById('replay-scene');
+    if (!scene) return;
+    const frames = Array.from(scene.querySelectorAll('[data-replay-frame]'));
+    const frame = document.getElementById('replay-frame');
+    const fill = document.getElementById('replay-fill');
+    const play = document.getElementById('replay-play');
+    const step = document.getElementById('replay-step');
+    const reset = document.getElementById('replay-reset');
+    const seek = document.getElementById('replay-seek');
+    const status = document.getElementById('replay-status');
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let index = 0;
+    let timer = null;
+    let animation = null;
+    let visible = false;
+
+    const stopAnimation = () => { animation?.cancel(); animation = null; };
+    const scaleAt = position => 'scaleX(' + frames[position].dataset.orders / frames[0].dataset.orders + ')';
+    const show = (position, animate = false) => {
+      const previous = scaleAt(index);
+      index = position;
+      const current = scaleAt(index);
+      stopAnimation();
+      fill.style.transform = current;
+      if (animate && fill.animate && previous !== current) {
+        animation = fill.animate([{ transform: previous }, { transform: current }], {
+          duration: 300, easing: 'cubic-bezier(0.77, 0, 0.175, 1)',
+        });
+      }
+      const description = frames[index].textContent.trim();
+      frame.textContent = description;
+      seek.value = String(index + 1);
+      seek.setAttribute('aria-valuetext', (index + 1) + ' of ' + frames.length + ', ' + description);
+      step.setAttribute('aria-disabled', String(index === frames.length - 1));
+    };
+
+    const pause = message => {
+      if (timer === null) return;
+      window.clearTimeout(timer);
+      timer = null;
+      stopAnimation();
+      play.textContent = 'Play';
+      status.textContent = message;
+    };
+
+    const available = () => visible && !document.hidden && !motion.matches && frames.length > 1;
+    const sync = () => {
+      if (motion.matches && document.activeElement === play) seek.focus();
+      play.hidden = motion.matches || frames.length < 2 || !window.IntersectionObserver;
+      play.setAttribute('aria-disabled', String(!available()));
+      if (!available()) pause('Replay paused.');
+    };
+
+    const advance = () => {
+      if (!available()) { pause('Replay paused.'); return; }
+      if (index === frames.length - 1) { pause('Replay complete.'); return; }
+      show(index + 1, true);
+      timer = window.setTimeout(advance, 1000);
+    };
+
+    play.addEventListener('click', () => {
+      if (timer !== null) { pause('Replay paused.'); return; }
+      if (!available()) return;
+      if (index === frames.length - 1) show(0);
+      play.textContent = 'Pause';
+      status.textContent = 'Replay playing.';
+      timer = window.setTimeout(advance, 1000);
+    });
+
+    const goTo = position => {
+      pause('');
+      show(position);
+      status.textContent = seek.getAttribute('aria-valuetext');
+    };
+    step.addEventListener('click', () => {
+      if (index < frames.length - 1) goTo(index + 1);
+    });
+    reset.addEventListener('click', () => goTo(0));
+    seek.addEventListener('input', () => goTo(Number(seek.value) - 1));
+    seek.disabled = frames.length < 2;
+    if (window.IntersectionObserver) {
+      new window.IntersectionObserver(([entry]) => {
+        visible = entry.isIntersecting && entry.intersectionRatio > 0;
+        sync();
+      }).observe(frame);
+    }
+    motion.addEventListener('change', sync);
+    document.addEventListener('visibilitychange', sync);
+    window.addEventListener('pagehide', () => pause('Replay paused.'));
+    show(0);
+    sync();
+  };
+
   try {
     document.querySelector('main').setAttribute('aria-busy', 'true');
     applyTheme();
@@ -512,6 +728,7 @@ footer .brand{font-size:16px}
     initializeGraph();
     initializeFilters();
     initializeCopy();
+    initializeReplay();
     document.documentElement.classList.add('enhanced');
   } catch (error) {
     announceError('Interactive controls could not start. All report evidence remains available below. Reload this file to retry.');
@@ -522,3 +739,5 @@ footer .brand{font-size:16px}
 </script>
 </body>
 </html>
+
+
