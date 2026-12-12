@@ -167,6 +167,8 @@ func renderPage(view pageView) ([]byte, error) {
 }
 
 type LiveEvidence struct {
+	Fault         string
+	Timeouts      int
 	Orders        int
 	MinimalOrders int
 	WorkerExits   int

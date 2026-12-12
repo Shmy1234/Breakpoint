@@ -12,12 +12,12 @@ func TestRenderLiveMarksPaymentsEdgeWithRealEvidence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	page, err := RenderLive(result, LiveEvidence{Orders: 3, MinimalOrders: 1, WorkerExits: 1, Charges: 2, Order: "o2", Command: "breakpoint live -orders o2 -crash-after-charge o2"})
+	page, err := RenderLive(result, LiveEvidence{Fault: "crash", Orders: 3, MinimalOrders: 1, WorkerExits: 1, Charges: 2, Order: "o2", Command: "breakpoint live -orders o2 -fault crash -target o2"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	html := string(page)
-	for _, want := range []string{`id="live-evidence"`, `data-live-edge="orders&gt;payments"`, "real worker processes", "breakpoint live -orders o2 -crash-after-charge o2", "charged 2 times", `<g class="live-edge" data-caller="orders" data-callee="payments">`, "calls, live crash</text>"} {
+	for _, want := range []string{`id="live-evidence"`, `data-live-edge="orders&gt;payments"`, "real worker processes", "breakpoint live -orders o2 -fault crash -target o2", "charged 2 times", `<g class="live-edge" data-caller="orders" data-callee="payments">`, "calls, live crash</text>"} {
 		if !strings.Contains(html, want) {
 			t.Errorf("missing %q", want)
 		}
