@@ -14,7 +14,7 @@ const pageTemplate = `<!DOCTYPE html>
 <header class="header">
 <div class="topbar">
 <a class="brand" href="#overview"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13h5l3-7 4 12 2-5h6"/></svg></span>Breakpoint</a>
-<nav class="nav" aria-label="Report sections"><a href="#overview">Overview</a><a href="#dependencies">Dependencies</a><a href="#campaign">Experiments</a><a href="#reproductions">Reproductions</a>{{if .Comparison}}<a href="#comparison">Baselines</a>{{end}}</nav>
+<nav class="nav" aria-label="Report sections"><a href="#overview">Overview</a><a href="#dependencies">Dependencies</a>{{if .Replay}}<a href="#fault-replay">Fault replay</a>{{end}}<a href="#campaign">Experiments</a><a href="#reproductions">Reproductions</a>{{if .Comparison}}<a href="#comparison">Baselines</a>{{end}}</nav>
 <div class="header-actions"><button type="button" id="theme" data-enhance aria-label="Switch to light theme">Light theme</button></div>
 </div>
 </header>
@@ -58,6 +58,7 @@ const pageTemplate = `<!DOCTYPE html>
 </section>
 </div>
 </section>
+{{template "replay" .}}
 <section class="report-section" id="campaign" aria-labelledby="campaign-title">
 <div class="section-head"><h2 id="campaign-title">Fault campaign</h2><span class="section-meta">{{.Strategy}} strategy</span></div>
 <p class="muted measure">Every row is an isolated experiment against the same seeded workload. {{if .StopOnFirst}}Discovery stops at the first experiment that violates an invariant or when the budget is spent.{{else}}The campaign uses its budget to find distinct failures. First discovery is recorded separately.{{end}}</p>
