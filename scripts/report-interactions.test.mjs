@@ -50,8 +50,8 @@ function graphItem(dataset) {
   return item;
 }
 
-function start({ query = '', clipboard, empty = false, lightSystem = false } = {}) {
-  const ids = ['interactive-error', 'theme', 'service', 'search', 'fault-kind', 'violations-only', 'reset-filter',
+function start({ query = '', clipboard, empty = false, withCases = false } = {}) {
+  const ids = ['interactive-error', 'service', 'edge', 'search', 'fault-kind', 'violations-only', 'reset-filter',
     'experiment-region', 'filter-empty', 'filter-status', 'repro-0', 'copy-status-0'];
   const controls = Object.fromEntries(ids.map(id => [id, control()]));
   if (empty) {
@@ -83,12 +83,23 @@ function start({ query = '', clipboard, empty = false, lightSystem = false } = {
   const main = control();
   const changes = [];
   const root = { dataset: {}, classList: classList() };
+  const cases = withCases ? [
+    Object.assign(graphItem({ caseEdge: 'orders>payments' }), { id: 'case-1' }),
+    Object.assign(graphItem({ caseEdge: 'payments>fraud' }), { id: 'case-2' }),
+  ] : [];
+  const caseLinks = withCases ? cases.map(item => {
+    const link = control();
+    link.setAttribute('href', '#' + item.id);
+    return link;
+  }) : [];
   const queryMap = {
     '[data-copy]': [copy],
     '#experiments tbody tr': rows,
     '#dependency-diagram [data-service]': nodes,
     '#dependency-diagram [data-caller]': edges,
     '#dependency-table tbody tr': tableRows,
+    '[data-case-edge]': cases,
+    '[data-case-link]': caseLinks,
   };
   const document = {
     getElementById: id => controls[id],
@@ -97,11 +108,11 @@ function start({ query = '', clipboard, empty = false, lightSystem = false } = {
     documentElement: root,
     createRange: () => ({ selectNodeContents(node) { copySelected.node = node; } }),
   };
-  const systemTheme = control();
-  systemTheme.matches = lightSystem;
+  const windowListeners = new Map();
   const window = {
     getSelection: () => ({ removeAllRanges() {}, addRange() {} }),
-    matchMedia: () => systemTheme,
+    addEventListener: (name, listener) => windowListeners.set(name, listener),
+    fire: (name, event = {}) => windowListeners.get(name)?.(event),
   };
   const history = {
     replaceState(state, title, url) {
@@ -110,28 +121,13 @@ function start({ query = '', clipboard, empty = false, lightSystem = false } = {
     },
   };
   runInNewContext(script, { document, window, history, location, navigator: { clipboard }, URLSearchParams });
-  return { controls, copy, copySelected, location, main, root, rows, nodes, edges, tableRows, changes, systemTheme };
+  return { controls, copy, copySelected, location, main, root, rows, nodes, edges, tableRows, cases, caseLinks, window, changes };
 }
 
-test('the report follows system appearance until the theme button sets a URL override', () => {
-  const { controls, location, root, systemTheme } = start({ lightSystem: true, empty: true });
-  assert.equal(root.dataset.theme, 'light');
-  assert.equal(location.search, '');
-  systemTheme.matches = false;
-  systemTheme.fire('change');
-  assert.equal(root.dataset.theme, 'dark');
-  controls.theme.fire('click');
-  systemTheme.fire('change');
-  assert.equal(root.dataset.theme, 'light');
-  assert.equal(location.search, '?theme=light');
-});
-
-test('initial URL restores theme, search terms and violation filtering', () => {
+test('initial URL restores search terms and violation filtering', () => {
   const { controls, location, main, root, rows, changes } = start({
-    query: '?theme=light&q=++LATENCY+payments++&violated=1&keep=yes',
+    query: '?q=++LATENCY+payments++&violated=1&keep=yes',
   });
-  assert.equal(root.dataset.theme, 'light');
-  assert.equal(controls.theme.getAttribute('aria-label'), 'Switch to dark theme');
   assert.equal(controls['violations-only'].checked, true);
   assert.deepEqual(rows.map(row => row.hidden), [false, true, true, true]);
   assert.equal(controls['filter-status'].textContent, '1 of 4 simulated experiments');
@@ -143,7 +139,7 @@ test('initial URL restores theme, search terms and violation filtering', () => {
 });
 
 test('empty search results hide the scroll region, and clearing restores focus and URL', () => {
-  const { controls, location, rows } = start({ query: '?theme=dark&keep=yes' });
+  const { controls, location, rows } = start({ query: '?keep=yes' });
   controls.search.value = 'missing fault';
   controls.search.fire('input');
   assert.ok(rows.every(row => row.hidden));
@@ -158,7 +154,7 @@ test('empty search results hide the scroll region, and clearing restores focus a
   assert.equal(controls['filter-empty'].hidden, true);
   assert.equal(controls['experiment-region'].hidden, false);
   assert.equal(controls.search.focused, true);
-  assert.equal(location.search, '?theme=dark&keep=yes');
+  assert.equal(location.search, '?keep=yes');
 });
 
 test('Escape clears the search while preserving the violations filter', () => {
@@ -171,15 +167,11 @@ test('Escape clears the search while preserving the violations filter', () => {
   assert.deepEqual(rows.map(row => row.hidden), [false, true, false, true]);
 });
 
-test('theme switch works on a report with no experiments', () => {
-  const { controls, location, root, changes } = start({ empty: true });
+test('an empty report enhances without changing the URL or reporting an error', () => {
+  const { controls, root, changes } = start({ empty: true });
   assert.equal(changes.length, 0);
-  controls.theme.fire('click');
-  assert.equal(root.dataset.theme, 'light');
-  assert.equal(location.searchParams.get('theme'), 'light');
-  controls.theme.fire('click');
-  assert.equal(root.dataset.theme, 'dark');
-  assert.equal(location.searchParams.get('theme'), 'dark');
+  assert.equal(controls['interactive-error'].textContent, '');
+  assert.ok(root.classList.has('enhanced'));
 });
 
 test('clipboard success announces the result and ignores repeat activation in flight', async () => {
@@ -233,4 +225,35 @@ test('fault type filter combines with search and violations filter and clears on
   assert.equal(controls['fault-kind'].value, '');
   assert.equal(location.search, '');
   assert.ok(rows.every(row => !row.hidden));
+});
+
+test('dependency selection highlights one edge, its endpoints and table row, and clears the service', () => {
+  const { controls, nodes, edges, tableRows, location } = start({ query: '?edge=payments%3Efraud' });
+  assert.equal(controls.edge.value, 'payments>fraud');
+  assert.deepEqual(nodes.map(node => node.classList.has('selected')), [false, true, true]);
+  assert.deepEqual(edges.map(edge => edge.classList.has('selected')), [false, true]);
+  assert.deepEqual(tableRows.map(row => row.classList.has('selected')), [false, true]);
+  nodes[0].fire('click');
+  assert.equal(controls.edge.value, '');
+  assert.equal(location.searchParams.get('edge'), null);
+  edges[0].fire('click');
+  assert.equal(controls.service.value, '');
+  assert.equal(location.searchParams.get('edge'), 'orders>payments');
+  assert.equal(edges[0].classList.has('flash'), true);
+});
+
+test('incident chronology selects a case in the drawer and highlights its implicated edge', () => {
+  const { controls, edges, cases, caseLinks, location } = start({ withCases: true });
+  assert.deepEqual(edges.map(edge => edge.classList.has('implicated')), [true, true]);
+  assert.deepEqual(cases.map(item => item.classList.has('selected')), [true, false]);
+  assert.equal(caseLinks[0].getAttribute('aria-current'), 'true');
+  assert.equal(caseLinks[1].getAttribute('aria-current'), undefined);
+  caseLinks[1].fire('click');
+  assert.deepEqual(cases.map(item => item.classList.has('selected')), [false, true]);
+  assert.equal(caseLinks[0].getAttribute('aria-current'), undefined);
+  assert.equal(caseLinks[1].getAttribute('aria-current'), 'true');
+  assert.equal(controls.edge.value, 'payments>fraud');
+  assert.equal(location.searchParams.get('edge'), 'payments>fraud');
+  assert.equal(edges[1].classList.has('selected'), true);
+  assert.equal(edges[1].classList.has('flash'), true);
 });

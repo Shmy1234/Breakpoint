@@ -21,6 +21,8 @@ type failureView struct {
 	Invariant      string
 	Detail         string
 	Trigger        string
+	Edge           string
+	Experiment     int
 	OriginalOrders int
 	MinimalOrders  int
 	MinimalFaults  int
@@ -63,7 +65,13 @@ func buildView(result campaign.Result) pageView {
 		CandidateCount:  len(search.Graph.InternalEdges("client")) * len(fault.Kinds()),
 		ServiceCount:    len(search.Graph.Services),
 	}
+	firstSeen := make(map[string]int)
 	for i, experiment := range search.Experiments {
+		for _, violation := range experiment.Violations {
+			if firstSeen[violation.Invariant] == 0 {
+				firstSeen[violation.Invariant] = i + 1
+			}
+		}
 		view.Rows = append(view.Rows, rowView{
 			Number:     i + 1,
 			Fault:      experiment.Fault.String(),
@@ -73,16 +81,18 @@ func buildView(result campaign.Result) pageView {
 		})
 	}
 	for i, failure := range result.Failures {
-		view.Failures = append(view.Failures, viewFailure(failure, i+1))
+		view.Failures = append(view.Failures, viewFailure(failure, i+1, firstSeen[failure.Invariant]))
 	}
 	return view
 }
 
-func viewFailure(failure campaign.Failure, number int) failureView {
+func viewFailure(failure campaign.Failure, number, experiment int) failureView {
 	return failureView{
 		Invariant:      failure.Invariant,
 		Detail:         failure.Detail,
 		Trigger:        failure.Trigger.String(),
+		Edge:           failure.Trigger.Caller + ">" + failure.Trigger.Callee,
+		Experiment:     experiment,
 		OriginalOrders: len(failure.Original.Orders),
 		MinimalOrders:  len(failure.Minimal.Orders),
 		MinimalFaults:  len(failure.Minimal.Faults),

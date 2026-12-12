@@ -5,7 +5,7 @@
 
 Built by [Sahil Regonda](https://github.com/Shmy1234) | Go 1.23+ | Standard library only | Seeded in-process simulation | Offline HTML + JSON evidence
 
-![Breakpoint reliability report with campaign evidence and the checkout dependency graph](docs/images/report-desktop-dark.png)
+![Breakpoint report with the incident chronology, the checkout dependency graph and the implicated orders to inventory edge highlighted](docs/images/report-desktop-dark.png)
 
 ## Headline Performance & Verification Metrics
 
@@ -16,8 +16,8 @@ All reliability results are **simulated**, using the bundled checkout fixture wi
 | Ranked campaign, seed 1234 | 3 distinct invariant failures in 20 experiments; first failing experiment 1 of 20 | Simulated, replay-verified; `sh scripts/results.sh` |
 | Minimized reproductions | Every case: 8 orders to 1 order with 1 fault | Simulated, replay-verified; `sh scripts/results.sh` |
 | Reduction replay for stock failure | 8, 3, 2, 1 orders; retained `orders > inventory` latency fault | Simulated recorded reductions; `go run ./cmd/breakpoint demo` |
-| Report checks | 14 Node tests passed; 59 declared color pairs checked | Measured test result and modeled color contrast, respectively; [verification record](PROGRESS.md) |
-| Recorded browser audit | 0 axe violations, 0 horizontal overflow, no page errors at 1440 px and 375 px, dark/light | Measured historical checks; [verification scope](PROGRESS.md) |
+| Report checks | 15 Node tests passed; 37 declared color pairs checked | Measured test result and modeled color contrast, respectively; [verification record](PROGRESS.md) |
+| Recorded browser audit | 0 axe violations, 0 horizontal overflow, no page errors at 1440 px and 375 px, previous dark/light design | Measured historical checks; [verification scope](PROGRESS.md) |
 
 Default discovery uses seed 1234, 8 orders and runs 20 of the 20 budgeted experiments. Baselines use seeds 1 through 20, 8 orders per seed and 5 experiments per strategy per seed.
 
@@ -77,8 +77,8 @@ go run ./cmd/breakpoint demo
 
 The command writes `artifacts/demo/index.html`, `evidence.json` and `results.md`, then opens the report. Use `-no-open` in a headless environment. For a zero-install preview, open the checked-in [demo/index.html](demo/index.html) directly; a Go test checks byte parity with fresh output.
 
-1. Read the scope note and campaign metrics, then highlight `inventory` in the dependency graph and accessible table.
-2. Open `stock-never-negative`, then play or scrub **Fault reduction replay** through 8, 3, 2, 1 orders. Compare the retained order's original and minimized traces.
+1. Read the incident chronology and campaign evidence, then highlight `inventory` in the dependency graph and accessible table.
+2. Select `stock-never-negative` in the chronology to open its reproduction and highlight its edge, then play or scrub **Fault reduction replay** through 8, 3, 2, 1 orders. Compare the retained order's original and minimized traces.
 3. Filter **Violations only**, then copy a reproduction. This stock failure replay confirms the violation:
 
 ```sh
@@ -88,11 +88,13 @@ go run ./cmd/breakpoint replay -seed 1234 -faults 'orders>inventory:latency' -or
 Replay exit code **1** confirms the invariant failure. Discovery/demo exit **0** after successful reporting; exit **2** indicates invalid input or an operational error.
 
 <details>
-<summary>Light theme, mobile layout and dependency graph</summary>
+<summary>Reproduction drawer, mobile layout and dependency graph</summary>
 
-![Breakpoint light desktop report](docs/images/report-desktop-light.png)
+![Breakpoint reproduction drawer and fault reduction replay](docs/images/report-desktop-light.png)
 
 ![Breakpoint mobile report](docs/images/report-mobile.png)
+
+![Breakpoint mobile reproduction drawer](docs/images/report-mobile-reproduction.png)
 
 ![Trace-derived dependency graph](docs/images/dependency-graph.svg)
 
@@ -123,7 +125,7 @@ node --test scripts/check-report.test.mjs scripts/report-interactions.test.mjs
 
 Go and Python are required by the verifier; Node is required by the report harness. Fast verification checks documentation, hygiene, gofmt, vet and Go tests. Full verification also checks branch diff and commit policy.
 
-The report harness checks inline script/source parity, accessibility structure, exact README metric/protocol parity and **59 declared color pairs** (modeled contrast). The recorded Node suite has **14 tests**, **0 failures**. Go tests include fresh-demo byte parity and accepted reduction coverage; use `go test -json ./...` to enumerate the current Go test count. Browser results in [PROGRESS.md](PROGRESS.md) are historical measured checks, not a full accessibility certification.
+The report harness checks inline script/source parity, accessibility structure, exact README metric/protocol parity and **37 declared color pairs** (modeled contrast). The recorded Node suite has **15 tests**, **0 failures**. Go tests include fresh-demo byte parity and accepted reduction coverage; use `go test -json ./...` to enumerate the current Go test count. Browser results in [PROGRESS.md](PROGRESS.md) are historical measured checks, not a full accessibility certification.
 
 ## Scope & Limitations
 

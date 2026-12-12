@@ -12,44 +12,87 @@ const reportScript = `
       history.replaceState(null, '', location.pathname + search + location.hash);
     }
   };
-  const themeButton = document.getElementById('theme');
-  const systemTheme = window.matchMedia('(prefers-color-scheme: light)');
-  const applyTheme = () => {
-    const theme = params.get('theme');
-    const light = theme === 'light' || (theme !== 'dark' && systemTheme.matches);
-    document.documentElement.dataset.theme = light ? 'light' : 'dark';
-    themeButton.textContent = light ? 'Dark theme' : 'Light theme';
-    themeButton.setAttribute('aria-label', light ? 'Switch to dark theme' : 'Switch to light theme');
-  };
   const initializeGraph = () => {
     const service = document.getElementById('service');
     if (!service) return;
+    const edgeSelect = document.getElementById('edge');
     const nodes = Array.from(document.querySelectorAll('#dependency-diagram [data-service]'));
     const edges = Array.from(document.querySelectorAll('#dependency-diagram [data-caller]'));
     const tableRows = Array.from(document.querySelectorAll('#dependency-table tbody tr'));
-    const setSelected = (element, active) => {
+    const caseEdges = Array.from(document.querySelectorAll('[data-case-edge]')).map(item => item.dataset.caseEdge);
+    const key = item => item.dataset.caller + '>' + item.dataset.callee;
+    const setClass = (element, name, active) => {
       if (element.classList && typeof element.classList.toggle === 'function') {
-        element.classList.toggle('selected', active);
+        element.classList.toggle(name, active);
       }
     };
-    const applyService = () => {
+    edges.forEach(edge => setClass(edge, 'implicated', caseEdges.includes(key(edge))));
+    const apply = () => {
       const selected = service.value;
-      nodes.forEach(node => setSelected(node, Boolean(selected) && node.dataset.service === selected));
-      edges.forEach(edge => setSelected(edge, Boolean(selected) && (edge.dataset.caller === selected || edge.dataset.callee === selected)));
-      tableRows.forEach(row => setSelected(row, Boolean(selected) && (row.dataset.caller === selected || row.dataset.callee === selected)));
+      const pair = edgeSelect ? edgeSelect.value : '';
+      const [from, to] = pair.split('>');
+      const touches = item => selected
+        ? item.dataset.caller === selected || item.dataset.callee === selected
+        : Boolean(pair) && key(item) === pair;
+      nodes.forEach(node => setClass(node, 'selected', selected ? node.dataset.service === selected : Boolean(pair) && (node.dataset.service === from || node.dataset.service === to)));
+      edges.forEach(edge => setClass(edge, 'selected', touches(edge)));
+      tableRows.forEach(row => setClass(row, 'selected', touches(row)));
       if (selected) params.set('service', selected); else params.delete('service');
+      if (pair) params.set('edge', pair); else params.delete('edge');
       updateLocation();
     };
-    const initial = params.get('service') || '';
-    if (nodes.some(node => node.dataset.service === initial)) service.value = initial;
-    service.addEventListener('change', applyService);
+    const flash = pair => {
+      edges.forEach(edge => setClass(edge, 'flash', false));
+      const target = edges.find(edge => key(edge) === pair);
+      if (!target) return;
+      if (target.getBoundingClientRect) target.getBoundingClientRect();
+      setClass(target, 'flash', true);
+    };
+    const chooseService = value => {
+      service.value = value;
+      if (edgeSelect) edgeSelect.value = '';
+      apply();
+    };
+    const chooseEdge = value => {
+      if (!edgeSelect) return;
+      edgeSelect.value = value;
+      service.value = '';
+      apply();
+      flash(value);
+    };
+    const initialService = params.get('service') || '';
+    const initialEdge = params.get('edge') || '';
+    if (nodes.some(node => node.dataset.service === initialService)) service.value = initialService;
+    else if (edgeSelect && edges.some(edge => key(edge) === initialEdge)) edgeSelect.value = initialEdge;
+    service.addEventListener('change', () => chooseService(service.value));
+    if (edgeSelect) edgeSelect.addEventListener('change', () => chooseEdge(edgeSelect.value));
     nodes.forEach(node => {
-      node.addEventListener('click', () => {
-        service.value = service.value === node.dataset.service ? '' : node.dataset.service;
-        applyService();
-      });
+      node.addEventListener('click', () => chooseService(service.value === node.dataset.service ? '' : node.dataset.service));
     });
-    applyService();
+    edges.forEach(edge => {
+      edge.addEventListener('click', () => chooseEdge(edgeSelect && edgeSelect.value === key(edge) ? '' : key(edge)));
+    });
+    apply();
+    return chooseEdge;
+  };
+  const initializeCases = chooseEdge => {
+    const cases = Array.from(document.querySelectorAll('[data-case-edge]'));
+    const links = Array.from(document.querySelectorAll('[data-case-link]'));
+    if (cases.length === 0) return;
+    const select = (id, highlight) => {
+      const target = cases.find(item => item.id === id) || cases[0];
+      cases.forEach(item => item.classList.toggle('selected', item === target));
+      links.forEach(link => {
+        if (link.getAttribute('href') === '#' + target.id) link.setAttribute('aria-current', 'true');
+        else link.removeAttribute('aria-current');
+      });
+      if (highlight && chooseEdge) chooseEdge(target.dataset.caseEdge);
+    };
+    links.forEach(link => link.addEventListener('click', () => select(link.getAttribute('href').slice(1), true)));
+    window.addEventListener('hashchange', () => {
+      if (cases.some(item => '#' + item.id === location.hash)) select(location.hash.slice(1), true);
+    });
+    select(location.hash.slice(1), false);
   };
   const initializeFilters = () => {
     const search = document.getElementById('search');
@@ -140,14 +183,7 @@ const reportScript = `
 ` + replayScript + `
   try {
     document.querySelector('main').setAttribute('aria-busy', 'true');
-    applyTheme();
-    systemTheme.addEventListener('change', applyTheme);
-    themeButton.addEventListener('click', () => {
-      params.set('theme', document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
-      applyTheme();
-      updateLocation();
-    });
-    initializeGraph();
+    initializeCases(initializeGraph());
     initializeFilters();
     initializeCopy();
     initializeReplay();

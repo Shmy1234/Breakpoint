@@ -14,12 +14,12 @@ This writes `artifacts/demo/index.html`, `evidence.json` and `results.md`, then 
 
 ## Click path
 
-1. Overview: read the four metric tiles and the simulation scope note.
+1. Overview: read the incident chronology on the left and its campaign evidence list.
 2. Service dependency graph: pick `inventory` in "Highlight service". The graph and the dependency table highlight together.
-3. Violation inspector: open `stock-never-negative`.
+3. Incident chronology: select `stock-never-negative`. The reproduction drawer under the graph switches to that case and the `orders > inventory` edge highlights.
 4. Fault reduction replay (nav link "Fault replay"): press Play, or use "Next step" and the slider. Frames go 8, 3, 2, 1 orders with one `orders > inventory` latency fault. Open "Read accepted reduction steps", then compare the original and minimized traces for order o3. The highlighted rows are the calls that touch the faulted dependency.
 5. Fault campaign: tick "Violations only".
-6. Reproductions: press "Copy command" on `stock-never-negative`, paste it in a terminal at the repository root and show `VIOLATION stock-never-negative: stock of gizmo is -1` with exit code 1.
+6. Reproductions: with `stock-never-negative` selected, press "Copy command" in the drawer, paste it in a terminal at the repository root and show `VIOLATION stock-never-negative: stock of gizmo is -1` with exit code 1.
 7. Baselines: the strategy comparison table.
 
 ## Numbers to say

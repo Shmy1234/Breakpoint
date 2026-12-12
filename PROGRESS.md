@@ -2,24 +2,23 @@
 
 ## Current state
 
-Branch `agent/v4-polish` is based on `origin/main` and adds the signature fault reduction replay to the offline report, scoped to the owner's video walkthrough.
+Branch `design/v5` is based on `origin/main` and redesigns the offline report as a rainy incident room in matte midnight blue with one fixed palette.
 
 Key changes on this branch:
-- `minimize.DDMinWithReductions` reports each accepted reduction; `campaign.Failure.ReductionSizes()` records order and fault counts per step.
-- The report gains a "Fault reduction replay" section for the first failure: play, pause, step, reset and a slider over the recorded steps, plus the retained order's original and minimized traces side by side. It pauses when off screen or hidden, hides Play under reduced motion, and keeps the steps and traces readable without JavaScript.
-- Report static checks cover the embedded replay script and the replay controls.
-- `docs/video-notes.md` (demo command, click path, labeled numbers, design idea) and `docs/design/motion.md` (choreography sheet).
-- Refreshed README screenshots and fixed broken separators in the README image links.
+- Layout: incident chronology on the left (cases in experiment order plus campaign evidence), the dependency graph in the center, and a reproduction drawer below the graph that shows the selected case.
+- Selecting a case marks it current, opens it in the drawer and highlights its edge once. Edges implicated by any case are dashed. A new "Inspect dependency" select highlights one edge, its endpoints and its table row, and is kept in the URL as `edge`.
+- The light theme, the theme button and all `prefers-color-scheme` handling are removed. Tests that asserted theme switching now assert the fixed palette and an error-free empty report.
+- Fresh screenshots at 1440 x 900 and 390 x 844 in `docs/images/`.
 
 ## Measured verification
 
 | Check | Result |
 |---|---|
-| `./verify --fast` with Windows Go 1.23.12 | Pass: docs, hygiene, gofmt, go vet, go test (including byte parity between `demo/` and fresh demo output and the new reduction test). |
-| `node scripts/check-report.mjs demo/index.html` | Pass, 59 declared color pairs. |
-| `node --test scripts/*.test.mjs` | 14 passed, 0 failed. |
-| Playwright + installed Chrome + axe-core, `file://` demo | Zero axe violations at 1440 px and 375 px in dark and light themes, zero horizontal overflow, no page errors. Replay step, reset and play advanced 8, 3, 2, 1 orders. Under reduced motion Play is hidden and the slider stays usable. Without JavaScript the 4 steps and 2 traces render. |
-| Reproduction command | `go run ./cmd/breakpoint replay -seed 1234 -faults 'orders>inventory:latency' -orders o3:gizmo:2` printed `VIOLATION stock-never-negative` and exited 1. |
+| `./verify --fast` with Windows Go | See PR body. |
+| `go test ./...` | Pass, including byte parity between `demo/` and fresh demo output. |
+| `node scripts/check-report.mjs demo/index.html` | Pass, 37 declared color pairs. |
+| `node --test scripts/` | 15 passed, 0 failed. |
+| Playwright + installed Chrome + axe-core, `file://` demo | Zero axe violations at 1440, 1024 and 390 px with a case selected, zero horizontal overflow. Under reduced motion Play is hidden. |
 
 All reliability numbers remain simulated and fixture-specific. Automated axe checks do not establish full WCAG conformance.
 

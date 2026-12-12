@@ -1,7 +1,7 @@
 package report
 
 const pageTemplate = `<!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -15,49 +15,66 @@ const pageTemplate = `<!DOCTYPE html>
 <div class="topbar">
 <a class="brand" href="#overview"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13h5l3-7 4 12 2-5h6"/></svg></span>Breakpoint</a>
 <nav class="nav" aria-label="Report sections"><a href="#overview">Overview</a><a href="#dependencies">Dependencies</a>{{if .Replay}}<a href="#fault-replay">Fault replay</a>{{end}}<a href="#campaign">Experiments</a><a href="#reproductions">Reproductions</a>{{if .Comparison}}<a href="#comparison">Baselines</a>{{end}}</nav>
-<div class="header-actions"><button type="button" id="theme" data-enhance aria-label="Switch to light theme">Light theme</button></div>
+<span class="header-status">Offline report</span>
 </div>
 </header>
 <main id="overview" tabindex="-1">
 <div id="interactive-error" class="notice" role="alert" hidden></div>
 <section class="intro" aria-labelledby="report-title">
-<div><p class="report-kind">Local simulation</p><h1 id="report-title">Checkout fault discovery</h1><p class="lead">Inspect a seeded checkout campaign, find the experiments that broke an invariant, and replay the smallest failing case.</p></div>
-<div class="scope"><h2>Simulation scope</h2><p>Virtual time, seeded orders and deliberately planted reliability bugs. Results describe this fixture only.</p></div>
-</section>
+<div><h1 id="report-title">Checkout fault discovery</h1><p class="lead">Seeded checkout fixture with deliberately planted reliability bugs.</p></div>
 <dl class="run-meta"><div><dt>Strategy</dt><dd>{{.Strategy}}</dd></div><div><dt>Seed</dt><dd>{{.Seed}}</dd></div><div><dt>Budget</dt><dd>{{.Budget}} experiments</dd></div><div><dt>Workload</dt><dd>{{.OrderCount}} orders</dd></div></dl>
-<div class="metrics" role="group" aria-label="Campaign summary, all counts simulated">
-<article><p>First failing experiment</p><strong>{{if .FirstViolation}}{{.FirstViolation}}{{else}}<small>Not found</small>{{end}}</strong><span>Simulated &middot; within this campaign</span></article>
-<article><p>Distinct invariant failures</p><strong>{{len .Failures}}<small> found</small></strong><span>Simulated &middot; replay-verified</span></article>
-<article><p>Fault experiments</p><strong>{{.ExperimentCount}}<small> / {{.CandidateCount}}</small></strong><span>Simulated &middot; single-fault catalogue</span></article>
-<article><p>Trace-derived services</p><strong>{{.ServiceCount}}<small> nodes</small></strong><span>Simulated &middot; includes client entry</span></article>
-</div>
-<section class="report-section" id="dependencies" aria-labelledby="graph-title">
-<div class="section-head"><h2 id="graph-title">Service dependency graph</h2><span class="section-meta">Simulated baseline</span></div>
-<p class="muted measure">Arrows point from caller to callee. Counts come from the fault-free checkout workload.</p>
+</section>
 <div class="workbench">
-<div class="diagram">
+<aside class="inspector" aria-labelledby="inspector-title">
+<div class="inspector-head"><p class="eyebrow">Simulated campaign</p><h2 id="inspector-title" tabindex="-1">Incident chronology</h2></div>
+{{if .Failures}}<ol class="case-index">{{range .Failures}}<li><a href="#case-{{.Number}}" data-case-link><span class="case-position">{{if .Experiment}}Experiment {{printf "%02d" .Experiment}}{{else}}Case {{printf "%02d" .Number}}{{end}}</span><span class="index-arrow"><strong>{{.Invariant}}</strong><span aria-hidden="true">&rarr;</span></span><small>{{.Trigger}}</small></a></li>{{end}}</ol>
+{{else}}<p class="empty">No invariant violations within the campaign budget.</p>{{end}}
+<div class="inspector-summary">
+<h3>Campaign evidence</h3>
+<dl class="metrics" aria-label="Campaign summary, all counts simulated">
+<div><dt>First failing experiment</dt><dd>{{if .FirstViolation}}{{.FirstViolation}} of {{.ExperimentCount}}{{else}}Not found{{end}}</dd></div>
+<div><dt>Replay-verified failures</dt><dd>{{len .Failures}}</dd></div>
+<div><dt>Experiments / catalogue</dt><dd>{{.ExperimentCount}} / {{.CandidateCount}}</dd></div>
+<div><dt>Trace-derived services</dt><dd>{{.ServiceCount}}</dd></div>
+</dl>
+<a class="text-action" href="#campaign">Inspect experiments <span aria-hidden="true">&darr;</span></a>
+</div>
+</aside>
+<div class="investigation">
+<section class="diagram" id="dependencies" aria-labelledby="graph-title">
+<div class="graph-head"><div><p class="eyebrow">Simulated baseline</p><h2 id="graph-title">Service dependency graph</h2></div>
+
+
+{{if .Graph.Nodes}}<div class="graph-tools" data-enhance><label for="service">Highlight service<select id="service" aria-controls="dependency-diagram dependency-table"><option value="">All services</option>{{range .Graph.Nodes}}<option value="{{.Name}}">{{.Name}}</option>{{end}}</select></label>{{if .Graph.Edges}}<label for="edge">Inspect dependency<select id="edge" aria-controls="dependency-diagram dependency-table"><option value="">All dependencies</option>{{range .Graph.Edges}}<option value="{{.Caller}}>{{.Callee}}">{{.Caller}} &rarr; {{.Callee}}</option>{{end}}</select></label>{{end}}</div>{{end}}
+</div>
 {{if .Graph.Nodes}}
-<div class="graph-tools" data-enhance><label for="service">Highlight service</label><select id="service" aria-controls="dependency-diagram dependency-table"><option value="">All services</option>{{range .Graph.Nodes}}<option value="{{.Name}}">{{.Name}}</option>{{end}}</select></div>
 <figure>
 <div class="graph-scroll" id="dependency-diagram" tabindex="0" role="region" aria-label="Scrollable dependency diagram">
 <svg role="img" aria-labelledby="graph-svg-title graph-svg-desc" viewBox="0 0 {{.Graph.Width}} {{.Graph.Height}}" width="{{.Graph.Width}}" height="{{.Graph.Height}}">
 <title id="graph-svg-title">Checkout service dependency graph</title><desc id="graph-svg-desc">Directed service calls and their simulated baseline counts. The table below lists the same dependencies.</desc>
-<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M 0 1 L 7 4 L 0 7" fill="none"></path></marker></defs>
-{{range .Graph.Edges}}<g data-caller="{{.Caller}}" data-callee="{{.Callee}}"><line x1="{{.FromX}}" y1="{{.FromY}}" x2="{{.ToX}}" y2="{{.ToY}}" marker-end="url(#arrow)"></line><text class="edge-label" x="{{.LabelX}}" y="{{.LabelY}}" text-anchor="middle">{{.Calls}} calls</text></g>
+<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M 1 1.5 L 8 5 L 1 8.5" fill="none"></path></marker></defs>
+{{range .Graph.Edges}}<g data-caller="{{.Caller}}" data-callee="{{.Callee}}"><path class="edge-hit" d="M {{.FromX}} {{.FromY}} C {{.LabelX}} {{.FromY}}, {{.LabelX}} {{.ToY}}, {{.ToX}} {{.ToY}}"></path><path class="edge-line" d="M {{.FromX}} {{.FromY}} C {{.LabelX}} {{.FromY}}, {{.LabelX}} {{.ToY}}, {{.ToX}} {{.ToY}}" marker-end="url(#arrow)"></path><text class="edge-label" x="{{.LabelX}}" y="{{.LabelY}}" text-anchor="middle">{{.Calls}} calls</text></g>
 {{end}}{{range .Graph.Nodes}}<g data-service="{{.Name}}"><rect x="{{.X}}" y="{{.Y}}" width="144" height="44" rx="5"></rect><text x="{{.X}}" y="{{.MidY}}" dx="14" dy="5">{{.Name}}</text></g>
 {{end}}</svg></div>
-<figcaption>The client entry is excluded from the fault catalogue.</figcaption>
+<figcaption>Caller &rarr; callee. Counts come from the fault-free workload. The fault catalogue excludes the client entry.</figcaption>
 </figure>
 <details class="graph-details"><summary>Read dependencies as a table</summary><div class="table-scroll"><table id="dependency-table"><caption>Simulated baseline service calls</caption><thead><tr><th scope="col">Caller</th><th scope="col">Callee</th><th scope="col" class="num">Calls</th></tr></thead><tbody>{{range .Graph.Edges}}<tr data-caller="{{.Caller}}" data-callee="{{.Callee}}"><th scope="row" class="mono">{{.Caller}}</th><td class="mono">{{.Callee}}</td><td class="mono num">{{.Calls}}</td></tr>{{end}}</tbody></table></div></details>
 {{else}}<div class="empty"><h3>No trace data.</h3><p>Run a campaign with a nonzero order workload to build the dependency graph.</p></div>{{end}}
-</div>
-<section class="inspector" aria-labelledby="inspector-title">
-<div class="inspector-head"><h3 id="inspector-title">Violation inspector</h3><p>{{if .Failures}}Open a replay-verified case.{{else}}Replay-verified cases appear here.{{end}}</p></div>
-{{if .Failures}}<ul class="case-index">{{range .Failures}}<li><a href="#case-{{.Number}}"><span class="index-arrow"><strong>{{.Invariant}}</strong><span aria-hidden="true">&rarr;</span></span><small>{{.OriginalOrders}} to {{.MinimalOrders}} orders &middot; simulated</small></a></li>{{end}}</ul>
-{{else}}<p class="empty">No invariant violations within the campaign budget.</p>{{end}}
+</section>
+<section class="reproduction-drawer" id="reproductions" aria-labelledby="repro-title">
+<div class="drawer-head"><div><p class="eyebrow">Deterministic replay</p><h2 id="repro-title">Minimized reproductions</h2></div>{{if .Failures}}<a class="text-action" href="#inspector-title">Case list <span aria-hidden="true">&uarr;</span></a>{{end}}</div>
+<div class="failure-grid">{{range $index, $failure := .Failures}}
+<article class="failure" id="case-{{.Number}}" tabindex="-1" data-case-edge="{{.Edge}}">
+<div class="section-head"><h3>{{.Invariant}}</h3><span class="verdict danger">Invariant violated</span></div><p>{{.Explanation}}</p>
+<dl><div><dt>Trigger</dt><dd class="mono">{{.Trigger}}</dd></div><div><dt>Workload reduction (simulated)</dt><dd class="reduction"><span>Original <strong class="mono">{{.OriginalOrders}}</strong> orders</span><span class="reduction-arrow" aria-hidden="true">&rarr;</span><span class="retained">Minimal <strong class="mono">{{.MinimalOrders}}</strong> {{if eq .MinimalOrders 1}}order{{else}}orders{{end}} &middot; <strong class="mono">{{.MinimalFaults}}</strong> {{if eq .MinimalFaults 1}}fault{{else}}faults{{end}}</span></dd></div></dl>
+<details><summary>Original observed evidence</summary><p>{{.Detail}}</p></details>
+<div class="command-head"><div><strong>Minimal reproduction</strong><p class="muted">Run from the repository root. Exit code 1 confirms the violation.</p></div><button type="button" data-copy="repro-{{$index}}" aria-describedby="copy-status-{{$index}}" data-enhance>Copy command</button></div>
+<pre><code id="repro-{{$index}}" tabindex="0">{{.Command}}</code></pre><p id="copy-status-{{$index}}" class="copy-status muted" role="status" aria-atomic="true"></p>
+</article>
+{{else}}<div class="empty"><h3>No invariant violations found within the budget.</h3><p>This result applies to the faults and workload tested in this campaign.</p></div>{{end}}</div>
 </section>
 </div>
-</section>
+</div>
 {{template "replay" .}}
 <section class="report-section" id="campaign" aria-labelledby="campaign-title">
 <div class="section-head"><h2 id="campaign-title">Fault campaign</h2><span class="section-meta">{{.Strategy}} strategy</span></div>
@@ -74,20 +91,6 @@ const pageTemplate = `<!DOCTYPE html>
 </tbody></table></div><div id="filter-empty" class="empty" hidden><h3>No matching experiments.</h3><p>Try a different fault or invariant, or clear the filters.</p></div>
 {{else}}<div class="empty"><h3>No experiments were run.</h3><p>A zero budget or empty workload produces no fault experiments. Increase the budget and orders to start discovery.</p><code>go run ./cmd/breakpoint discover -seed {{.Seed}} -orders 8 -budget 20 -report artifacts/report.html</code></div>{{end}}
 </section>
-<section class="report-section" id="reproductions" aria-labelledby="repro-title">
-<div class="section-head"><h2 id="repro-title">Minimized reproductions</h2><span class="section-meta">Deterministic replay checked</span></div>
-<p class="muted measure">Each case is minimized and replayed before it is reported. Run commands from the repository root. Exit code 1 means the invariant violation reproduced.</p>
-<div class="failure-grid">{{range $index, $failure := .Failures}}
-<article class="failure" id="case-{{.Number}}" tabindex="-1">
-<div class="section-head"><span class="verdict danger">Invariant violated</span><span class="mono section-meta">Case {{printf "%02d" .Number}}</span></div>
-<h3>{{.Invariant}}</h3><p>{{.Explanation}}</p>
-<dl><div><dt>Trigger</dt><dd class="mono">{{.Trigger}}</dd></div><div><dt>Workload reduction (simulated)</dt><dd class="reduction"><span>Original <strong class="mono">{{.OriginalOrders}}</strong> orders</span><span class="reduction-arrow" aria-hidden="true">&rarr;</span><span class="retained">Minimal <strong class="mono">{{.MinimalOrders}}</strong> {{if eq .MinimalOrders 1}}order{{else}}orders{{end}} &middot; <strong class="mono">{{.MinimalFaults}}</strong> {{if eq .MinimalFaults 1}}fault{{else}}faults{{end}}</span></dd></div></dl>
-<details><summary>Original observed evidence</summary><p>{{.Detail}}</p></details>
-<div class="command-head"><span>Minimal reproduction</span><button type="button" data-copy="repro-{{$index}}" aria-describedby="copy-status-{{$index}}" data-enhance>Copy command</button></div>
-<pre><code id="repro-{{$index}}" tabindex="0">{{.Command}}</code></pre><p id="copy-status-{{$index}}" class="copy-status muted" role="status" aria-atomic="true"></p>
-</article>
-{{else}}<div class="empty"><h3>No invariant violations found within the budget.</h3><p>This result applies to the faults and workload tested in this campaign.</p></div>{{end}}</div>
-</section>
 {{if .Comparison}}<section class="report-section" id="comparison" aria-labelledby="comparison-title">
 <div class="section-head"><h2 id="comparison-title">Strategy comparison</h2><span class="section-meta">Simulated baselines</span></div>
 <p class="muted measure">Seeds 1 through {{(index .Comparison 0).Seeds}} &middot; {{.CompareBudget}} experiments per strategy per seed &middot; {{.OrderCount}} orders per seed. Mean to first failure includes successful discovery runs only.</p>
@@ -96,7 +99,7 @@ const pageTemplate = `<!DOCTYPE html>
 </section>{{end}}
 </main>
 <footer><span class="brand">Breakpoint</span><p>A deterministic reliability lab for the bundled checkout simulation.</p><a href="#overview">Back to overview &uarr;</a></footer>
-<noscript><p class="noscript">All report data is available without JavaScript. Enable JavaScript for filters, theme switching and copy controls.</p></noscript>
+<noscript><p class="noscript">All report data is available without JavaScript. Enable JavaScript for graph highlighting, filters, replay controls and copying.</p></noscript>
 <script>` + reportScript + `</script>
 </body>
 </html>

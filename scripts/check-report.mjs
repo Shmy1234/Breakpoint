@@ -39,11 +39,11 @@ export function checkStructure(html) {
   }
   for (const [, id] of html.matchAll(/\shref="#([^"]+)"/g)) assert.ok(ids.includes(id), 'Missing section ' + id);
   assert.doesNotMatch(html, /\stabindex="[1-9]\d*"/, 'Report should follow document tab order');
-  element(html, 'html', ['lang="en"', 'data-theme="dark"']);
+  element(html, 'html', ['lang="en"']);
+  assert.doesNotMatch(html, /data-theme=|prefers-color-scheme|id="theme"/, 'Report uses a fixed screen palette');
   element(html, 'a', ['class="skip"', 'href="#overview"']);
   element(html, 'main', ['id="overview"', 'tabindex="-1"']);
   element(html, 'nav', ['aria-label="Report sections"']);
-  element(html, 'button', ['id="theme"', 'type="button"', 'aria-label="Switch to light theme"']);
   if (ids.includes('replay-title')) {
     element(html, 'label', ['for="replay-seek"']);
     element(html, 'input', ['id="replay-seek"', 'type="range"']);
@@ -132,8 +132,7 @@ const interactivePairs = [
 export function checkContrast(html) {
   const themes = [
     ['dark', /:root\{([^}]+)\}/, [...pairs, ...interactivePairs]],
-    ['light', /:root\[data-theme="light"\]\{([^}]+)\}/, [...pairs, ...interactivePairs]],
-    ['print', /@media print\{:root,:root\[data-theme="light"\]\{([^}]+)\}/, pairs],
+    ['print', /@media print\{:root\{([^}]+)\}/, pairs],
   ];
   return themes.flatMap(([theme, pattern, comparisons]) => {
     const block = inline(html, 'style')?.match(pattern)?.[1];
