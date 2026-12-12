@@ -137,6 +137,7 @@ const reportScript = `
       });
     });
   };
+` + replayScript + `
   try {
     document.querySelector('main').setAttribute('aria-busy', 'true');
     applyTheme();
@@ -149,6 +150,7 @@ const reportScript = `
     initializeGraph();
     initializeFilters();
     initializeCopy();
+    initializeReplay();
     document.documentElement.classList.add('enhanced');
   } catch (error) {
     announceError('Interactive controls could not start. All report evidence remains available below. Reload this file to retry.');

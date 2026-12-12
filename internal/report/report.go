@@ -45,6 +45,7 @@ type pageView struct {
 	ServiceCount    int
 	Comparison      []campaign.Stats
 	CompareBudget   int
+	Replay          *reductionView
 }
 
 func buildView(result campaign.Result) pageView {
@@ -112,13 +113,24 @@ func violationNames(experiment campaign.Experiment) string {
 }
 
 func Render(result campaign.Result) ([]byte, error) {
-	return renderPage(buildView(result))
+	return renderWithReplay(buildView(result), result.Failures)
 }
 
 func RenderWithComparison(result campaign.Result, stats []campaign.Stats, budget int) ([]byte, error) {
 	view := buildView(result)
 	view.Comparison = stats
 	view.CompareBudget = budget
+	return renderWithReplay(view, result.Failures)
+}
+
+func renderWithReplay(view pageView, failures []campaign.Failure) ([]byte, error) {
+	if len(failures) > 0 {
+		replay, err := replayView(failures[0])
+		if err != nil {
+			return nil, err
+		}
+		view.Replay = replay
+	}
 	return renderPage(view)
 }
 
@@ -132,7 +144,7 @@ func explanation(name string) string {
 }
 
 func renderPage(view pageView) ([]byte, error) {
-	parsed, err := template.New("report").Parse(pageTemplate)
+	parsed, err := template.New("report").Parse(pageTemplate + replayTemplate)
 	if err != nil {
 		return nil, err
 	}

@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { checkContrast, checkReadmeMetrics, checkSourceParity, checkStructure, reportScript } from './check-report.mjs';
+import { checkContrast, checkReadmeMetrics, checkSourceParity, checkStructure, embeddedScript, reportScript } from './check-report.mjs';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
-const [html, sourceStyles, sourceScript, readme, evidenceText] = await Promise.all([
-  'demo/index.html', 'internal/report/styles.go', 'internal/report/interactions.go', 'README.md', 'demo/evidence.json',
+const [html, sourceStyles, sourceScript, sourceReplay, readme, evidenceText] = await Promise.all([
+  'demo/index.html', 'internal/report/styles.go', 'internal/report/interactions.go', 'internal/report/replay_script.go', 'README.md', 'demo/evidence.json',
 ].map(read));
 const evidence = JSON.parse(evidenceText);
-const sources = { style: sourceStyles.split('\u0060')[1], script: sourceScript.split('\u0060')[1] };
+const sources = { style: sourceStyles.split('\u0060')[1], script: embeddedScript(sourceScript, sourceReplay) };
 
 test('embedded assets exactly match their Go source', () => {
   checkSourceParity(html, sources);

@@ -19,6 +19,16 @@ type Failure struct {
 	Original  scenario.Scenario
 	Minimal   scenario.Scenario
 	Command   string
+	sizes     []ReductionSize
+}
+
+type ReductionSize struct {
+	Orders int
+	Faults int
+}
+
+func (f Failure) ReductionSizes() []ReductionSize {
+	return slices.Clone(f.sizes)
 }
 
 type Result struct {
@@ -76,14 +86,29 @@ func scenarioOf(seed uint64, elements []element) scenario.Scenario {
 }
 
 func Minimize(s scenario.Scenario, name string) scenario.Scenario {
-	kept := minimize.DDMin(elementsOf(s), func(elements []element) bool {
+	return minimizeScenario(s, name, nil)
+}
+
+func minimizeScenario(s scenario.Scenario, name string, accepted func([]element)) scenario.Scenario {
+	kept := minimize.DDMinWithReductions(elementsOf(s), func(elements []element) bool {
 		return violates(scenarioOf(s.Seed, elements), name)
-	})
+	}, accepted)
 	return scenarioOf(s.Seed, kept)
 }
 
 func BuildFailure(original scenario.Scenario, name string, detail string) (Failure, error) {
-	minimal := Minimize(original, name)
+	sizes := []ReductionSize{{Orders: len(original.Orders), Faults: len(original.Faults)}}
+	minimal := minimizeScenario(original, name, func(elements []element) {
+		size := ReductionSize{}
+		for _, element := range elements {
+			if element.isFault {
+				size.Faults++
+			} else {
+				size.Orders++
+			}
+		}
+		sizes = append(sizes, size)
+	})
 	if !Reproduces(minimal, name) {
 		return Failure{}, fmt.Errorf("violation %s did not reproduce from its minimized scenario", name)
 	}
@@ -98,6 +123,7 @@ func BuildFailure(original scenario.Scenario, name string, detail string) (Failu
 		Original:  original,
 		Minimal:   minimal,
 		Command:   minimal.Command(),
+		sizes:     sizes,
 	}, nil
 }
 

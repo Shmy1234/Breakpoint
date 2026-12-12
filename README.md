@@ -16,11 +16,11 @@ go run ./cmd/breakpoint demo
 
 This command generates seeded sample data and opens `artifacts/demo/index.html` in your default browser. In a headless environment, run `go run ./cmd/breakpoint demo -no-open` and download/open that HTML file locally. The report is self-contained and can be hosted as a static page.
 
-**A quick tour:** inspect the trace-derived graph, filter the experiment table, then copy a minimized reproduction. Run it from the repository root. Replay **exit code 1** confirms the invariant failure; discovery and demo exit 0 after successful reporting. Exit 2 indicates invalid input or an operational error.
+**A quick tour:** inspect the trace-derived graph, step through the fault reduction replay, filter the experiment table, then copy a minimized reproduction. Run it from the repository root. Replay **exit code 1** confirms the invariant failure; discovery and demo exit 0 after successful reporting. Exit 2 indicates invalid input or an operational error.
 
 ![Breakpoint dark report with simulated campaign counts and the checkout dependency graph](docs/images/report-desktop-dark.png)
 
-[Light desktop report](docs/images/report-desktop-light.png) ? [Mobile report](docs/images/report-mobile.png) ? [Dependency graph SVG](docs/images/dependency-graph.svg)
+[Light desktop report](docs/images/report-desktop-light.png) · [Mobile report](docs/images/report-mobile.png) · [Dependency graph SVG](docs/images/dependency-graph.svg)
 
 ## Why this exists
 
@@ -35,6 +35,7 @@ The owned fixture deliberately contains a retry that charges twice, a repeated s
 - Ranked, seeded-random and exhaustive single-fault search.
 - Checks for double charging, negative stock and paid orders that never ship.
 - Delta debugging over faults and orders; deterministic replay verification before reporting.
+- A fault reduction replay in the report: play, step or scrub through each reduction delta debugging accepted for the first failure, with the retained order's original and minimized traces side by side. All frames come from the simulated run.
 - A dark-first results dashboard with a light theme, accessible table alternative to the graph, filters, copy controls and empty/error feedback. Evidence remains readable without JavaScript.
 
 ## Architecture

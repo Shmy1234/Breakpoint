@@ -13,6 +13,11 @@ export function reportScript(html) {
   return source;
 }
 
+export function embeddedScript(interactions, replay) {
+  const [, before, , after] = interactions.split('\u0060');
+  return before + replay.split('\u0060')[1] + after;
+}
+
 export function checkSourceParity(html, sources) {
   assert.doesNotMatch(html, /ZgotmplZ|__STYLES__|__SCRIPT__|\{\{/);
   for (const [tag, source] of Object.entries(sources)) {
@@ -39,6 +44,11 @@ export function checkStructure(html) {
   element(html, 'main', ['id="overview"', 'tabindex="-1"']);
   element(html, 'nav', ['aria-label="Report sections"']);
   element(html, 'button', ['id="theme"', 'type="button"', 'aria-label="Switch to light theme"']);
+  if (ids.includes('replay-title')) {
+    element(html, 'label', ['for="replay-seek"']);
+    element(html, 'input', ['id="replay-seek"', 'type="range"']);
+    element(html, 'p', ['id="replay-status"', 'role="status"']);
+  }
   if (ids.includes('graph-svg-title')) {
     element(html, 'label', ['for="service"']);
     element(html, 'select', ['id="service"', 'aria-controls="dependency-diagram dependency-table"']);
@@ -139,11 +149,11 @@ export function checkContrast(html) {
 }
 
 async function main(reportPath) {
-  const [html, styles, interactions, readme, evidence] = await Promise.all([
-    reportPath, 'internal/report/styles.go', 'internal/report/interactions.go', 'README.md', 'demo/evidence.json',
+  const [html, styles, interactions, replay, readme, evidence] = await Promise.all([
+    reportPath, 'internal/report/styles.go', 'internal/report/interactions.go', 'internal/report/replay_script.go', 'README.md', 'demo/evidence.json',
   ].map(path => readFile(path, 'utf8')));
   reportScript(html);
-  checkSourceParity(html, { style: styles.split('\u0060')[1], script: interactions.split('\u0060')[1] });
+  checkSourceParity(html, { style: styles.split('\u0060')[1], script: embeddedScript(interactions, replay) });
   checkStructure(html);
   checkReadmeMetrics(readme, JSON.parse(evidence));
   const colors = checkContrast(html);

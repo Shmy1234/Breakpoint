@@ -2,26 +2,27 @@
 
 ## Current state
 
-Branch `agent/v3-design` is based on `origin/main` and redesigns Breakpoint's self-contained offline HTML report into an incident forensics console while preserving all simulation behavior, CLI flags, data schemas, and simulated result labels.
+Branch `agent/v4-polish` is based on `origin/main` and adds the signature fault reduction replay to the offline report, scoped to the owner's video walkthrough.
 
 Key changes on this branch:
-- System appearance support: the offline report honors `prefers-color-scheme: light` until the theme toggle sets an explicit `?theme=` URL parameter.
-- Console workbench layout: gives the dependency graph primary horizontal room alongside a violation inspector that links directly to each replay-verified case (`#case-N`).
-- Semantic dark, light and print color tokens, tabular numerals, refined typography/spacing scale, and reduced-motion/forced-colors/print support.
-- Synchronized graph and dependency table service highlighting (`#service` and `?service=`, plus clickable SVG nodes) and fault-type campaign filtering (`#fault-kind` and `?kind=`) alongside search and violations-only filtering.
-- Updated static report checker, interaction unit tests, exported dependency graph SVG, README screenshots, and design documentation (`.plans/breakpoint-design-spec.md`, `docs/design/report-console.md`).
+- `minimize.DDMinWithReductions` reports each accepted reduction; `campaign.Failure.ReductionSizes()` records order and fault counts per step.
+- The report gains a "Fault reduction replay" section for the first failure: play, pause, step, reset and a slider over the recorded steps, plus the retained order's original and minimized traces side by side. It pauses when off screen or hidden, hides Play under reduced motion, and keeps the steps and traces readable without JavaScript.
+- Report static checks cover the embedded replay script and the replay controls.
+- `docs/video-notes.md` (demo command, click path, labeled numbers, design idea) and `docs/design/motion.md` (choreography sheet).
+- Refreshed README screenshots and fixed broken separators in the README image links.
 
 ## Measured verification
 
 | Check | Result |
 |---|---|
-| Go `gofmt`, `go vet`, `go test` | Verified locally with Windows Go (all 9 Go packages pass, including byte parity between `demo/index.html`, `demo/evidence.json`, `demo/results.md` and freshly generated demo output). Final `./verify --full` run recorded before push. |
-| Node report static check (`node scripts/check-report.mjs`) | Passed for `demo/index.html` and empty campaign (`artifacts/design-empty.html`): inline JS syntax, Go source parity, accessibility structure, README metric parity, and 59 declared color pairs. |
-| Node unit tests (`node --test scripts/check-report.test.mjs scripts/report-interactions.test.mjs`) | 14 passed, 0 failed (covers source parity, contrast regression, README parity, system appearance, URL filter restoration, Escape/clear behavior, service highlight sync, fault-type filtering, and clipboard fallback). |
-| Modeled contrast | All 59 declared CSS color pairs passed WCAG AA thresholds. Lowest text ratios: 5.43:1 dark, 5.95:1 light, 6.77:1 print. Lowest UI/control ratios: 4.21:1 dark, 4.11:1 light. |
-| Playwright + Chrome 158.0.8127.108 + axe-core 4.14.1 | Zero axe violations across all 9 checks: 1440 px and 375 px in dark and light themes (both collapsed and expanded dependency table) plus 375 px light empty campaign. Zero page-level horizontal overflow at 1440 px and 375 px. System light preference applied with no `?theme=` query. Reduced motion reported `0s` transition duration. Keyboard walkthrough passed (skip link, theme toggle, service highlight, table disclosure, case anchor focus, search/Escape/fault-type/violations filters, reload persistence, clear focus restore, clipboard copy, clipboard failure fallback, error alert, no-JS fallback, print media). |
-| Refreshed README captures | Visually inspected updated `docs/images/report-desktop-dark.png` (1440 x 1100), `docs/images/report-desktop-light.png` (1440 x 1100), `docs/images/report-mobile.png` (375 x 1580), and `docs/images/dependency-graph.svg`. |
+| `./verify --fast` with Windows Go 1.23.12 | Pass: docs, hygiene, gofmt, go vet, go test (including byte parity between `demo/` and fresh demo output and the new reduction test). |
+| `node scripts/check-report.mjs demo/index.html` | Pass, 59 declared color pairs. |
+| `node --test scripts/*.test.mjs` | 14 passed, 0 failed. |
+| Playwright + installed Chrome + axe-core, `file://` demo | Zero axe violations at 1440 px and 375 px in dark and light themes, zero horizontal overflow, no page errors. Replay step, reset and play advanced 8, 3, 2, 1 orders. Under reduced motion Play is hidden and the slider stays usable. Without JavaScript the 4 steps and 2 traces render. |
+| Reproduction command | `go run ./cmd/breakpoint replay -seed 1234 -faults 'orders>inventory:latency' -orders o3:gizmo:2` printed `VIOLATION stock-never-negative` and exited 1. |
 
-All reliability numbers remain simulated and fixture-specific. Automated axe and targeted keyboard checks do not constitute full manual screen-reader or WCAG conformance certification; OS default-browser launch remains unverified in headless mode.
+All reliability numbers remain simulated and fixture-specific. Automated axe checks do not establish full WCAG conformance.
+
+Not done, by owner scope (video focus): forced colors, 200% zoom and 320 px sweeps, a full Prompt F QA pass and `docs/design/qa.md`.
 
 Protected paths changed: none.
