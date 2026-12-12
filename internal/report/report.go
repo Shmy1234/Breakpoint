@@ -48,6 +48,7 @@ type pageView struct {
 	Comparison      []campaign.Stats
 	CompareBudget   int
 	Replay          *reductionView
+	Live            *LiveEvidence
 }
 
 func buildView(result campaign.Result) pageView {
@@ -163,4 +164,25 @@ func renderPage(view pageView) ([]byte, error) {
 		return nil, err
 	}
 	return buffer.Bytes(), nil
+}
+
+type LiveEvidence struct {
+	Fault         string
+	Timeouts      int
+	Orders        int
+	MinimalOrders int
+	WorkerExits   int
+	Service       string
+	Entries       int
+	Order         string
+	Command       string
+}
+
+func RenderLive(result campaign.Result, evidence LiveEvidence) ([]byte, error) {
+	view := buildView(result)
+	if evidence.Service == "" {
+		evidence.Service = "payments"
+	}
+	view.Live = &evidence
+	return renderWithReplay(view, result.Failures)
 }
