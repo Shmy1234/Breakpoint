@@ -17,7 +17,7 @@ func TestRenderLiveMarksPaymentsEdgeWithRealEvidence(t *testing.T) {
 		t.Fatal(err)
 	}
 	html := string(page)
-	for _, want := range []string{`id="live-evidence"`, `data-live-edge="orders&gt;payments"`, "real worker processes", "breakpoint live -orders o2 -crash-after-charge o2", "charged 2 times"} {
+	for _, want := range []string{`id="live-evidence"`, `data-live-edge="orders&gt;payments"`, "real worker processes", "breakpoint live -orders o2 -crash-after-charge o2", "charged 2 times", `<g class="live-edge" data-caller="orders" data-callee="payments">`, "calls, live crash</text>"} {
 		if !strings.Contains(html, want) {
 			t.Errorf("missing %q", want)
 		}
@@ -25,5 +25,8 @@ func TestRenderLiveMarksPaymentsEdgeWithRealEvidence(t *testing.T) {
 	plain, _ := Render(result)
 	if strings.Contains(string(plain), "live-evidence") {
 		t.Error("plain report should not include live evidence")
+	}
+	if strings.Contains(string(plain), `class="live-edge"`) {
+		t.Error("plain report should not mark a live edge")
 	}
 }
