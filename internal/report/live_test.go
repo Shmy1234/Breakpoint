@@ -12,7 +12,7 @@ func TestRenderLiveMarksPaymentsEdgeWithRealEvidence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	page, err := RenderLive(result, LiveEvidence{Fault: "crash", Orders: 3, MinimalOrders: 1, WorkerExits: 1, Charges: 2, Order: "o2", Command: "breakpoint live -orders o2 -fault crash -target o2"})
+	page, err := RenderLive(result, LiveEvidence{Fault: "crash", Orders: 3, MinimalOrders: 1, WorkerExits: 1, Entries: 2, Order: "o2", Command: "breakpoint live -orders o2 -fault crash -target o2"})
 	if err != nil {
 		t.Fatal(err)
 	}

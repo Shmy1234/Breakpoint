@@ -23,7 +23,7 @@ func TestRealWorkerCrashAfterChargeDoubleCharges(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if result.Charges["o1"] != 2 || result.Charges["o2"] != 1 || result.WorkerExits != 1 {
+	if result.Entries["o1"] != 2 || result.Entries["o2"] != 1 || result.WorkerExits != 1 {
 		t.Fatalf("result %+v", result)
 	}
 	if len(result.Violations) != 1 {
@@ -75,14 +75,14 @@ func TestRealSlowWorkerTimesOutAndRetryDoubleCharges(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if result.Charges["o2"] != 2 || result.Timeouts != 1 || result.WorkerExits != 0 || len(result.Violations) != 1 {
+	if result.Entries["o2"] != 2 || result.Timeouts != 1 || result.WorkerExits != 0 || len(result.Violations) != 1 {
 		t.Fatalf("result %+v", result)
 	}
 	minimal, err := Minimize(cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if minimal.Command() != "breakpoint live -orders o2 -fault latency -target o2" {
+	if minimal.Command() != "breakpoint live -orders o2 -fault latency -target o2 -timeout 300ms" {
 		t.Fatalf("command %q", minimal.Command())
 	}
 }

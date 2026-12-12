@@ -14,9 +14,10 @@ import (
 func liveCommand(args []string, env Env) (int, error) {
 	set := newFlagSet("live", env)
 	orders := set.String("orders", "o1,o2,o3", "comma-separated order ids")
-	fault := set.String("fault", "", "crash or latency, applied to the payments worker process")
-	target := set.String("target", "", "order whose charge receives the fault")
-	timeout := set.Duration("timeout", 0, "caller timeout for one payments reply (default 1s)")
+	service := set.String("service", "payments", "bundled worker: payments or inventory")
+	fault := set.String("fault", "", "crash or latency, applied to the selected worker process")
+	target := set.String("target", "", "order whose request receives the fault")
+	timeout := set.Duration("timeout", 0, "caller timeout for one worker reply (default 1s)")
 	reportPath := set.String("report", "", "write the topology report with live evidence to this path")
 	if err := parseFlags(set, args); err != nil {
 		return exitUsage, err
@@ -31,7 +32,7 @@ func liveCommand(args []string, env Env) (int, error) {
 	}
 	defer os.RemoveAll(dir)
 	ids := strings.Split(*orders, ",")
-	cfg := live.Config{Orders: ids, Fault: live.Kind(*fault), Target: *target, Timeout: *timeout, Spawn: func(ledger string) []string { return []string{self, "payments-worker", ledger} }}
+	cfg := live.Config{Service: *service, Orders: ids, Fault: live.Kind(*fault), Target: *target, Timeout: *timeout, Spawn: func(ledger string) []string { return []string{self, *service + "-worker", ledger} }}
 	cfg.Ledger = filepath.Join(dir, "ledger")
 	result, err := live.Run(cfg)
 	if err != nil {
@@ -50,7 +51,7 @@ func liveCommand(args []string, env Env) (int, error) {
 	fmt.Fprintf(env.Out, "minimized to %d of %d orders (real worker processes)\n", len(minimal.Orders), len(ids))
 	fmt.Fprintf(env.Out, "repro: %s\n", minimal.Command())
 	if *reportPath != "" {
-		evidence := report.LiveEvidence{Fault: *fault, Orders: len(ids), MinimalOrders: len(minimal.Orders), WorkerExits: minimal.Result.WorkerExits, Timeouts: minimal.Result.Timeouts, Charges: minimal.Result.Charges[*target], Order: *target, Command: minimal.Command()}
+		evidence := report.LiveEvidence{Service: *service, Fault: *fault, Orders: len(ids), MinimalOrders: len(minimal.Orders), WorkerExits: minimal.Result.WorkerExits, Timeouts: minimal.Result.Timeouts, Entries: minimal.Result.Entries[*target], Order: *target, Command: minimal.Command()}
 		if err := writeLiveReport(*reportPath, evidence); err != nil {
 			return exitUsage, err
 		}
@@ -61,9 +62,13 @@ func liveCommand(args []string, env Env) (int, error) {
 
 func printLive(env Env, cfg live.Config, result live.Result) {
 	fmt.Fprintf(env.Out, "Live process replay orders=%d fault=%q target=%q (real worker processes, owned demo only)\n", len(cfg.Orders), cfg.Fault, cfg.Target)
-	fmt.Fprintf(env.Out, "  payments worker exits observed: %d, timeouts observed: %d\n", result.WorkerExits, result.Timeouts)
+	fmt.Fprintf(env.Out, "  %s worker exits observed: %d, timeouts observed: %d\n", cfg.Service, result.WorkerExits, result.Timeouts)
 	for _, id := range cfg.Orders {
-		fmt.Fprintf(env.Out, "  %s ledger charges=%d\n", id, result.Charges[id])
+		if cfg.Service == "inventory" {
+			fmt.Fprintf(env.Out, "  %s ledger reservations=%d stock=%d\n", id, result.Entries[id], 1-result.Entries[id])
+			continue
+		}
+		fmt.Fprintf(env.Out, "  %s ledger charges=%d\n", id, result.Entries[id])
 	}
 	for _, v := range result.Violations {
 		fmt.Fprintf(env.Out, "VIOLATION %s\n", v)

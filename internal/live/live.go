@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -28,11 +29,12 @@ const (
 	slowFactor     = 3
 )
 
-var errTimeout = errors.New("payments worker did not reply before the timeout")
+var errTimeout = errors.New("worker did not reply before the timeout")
 
 type Spawn func(ledger string) []string
 
 type Config struct {
+	Service string
 	Orders  []string
 	Fault   Kind
 	Target  string
@@ -42,7 +44,7 @@ type Config struct {
 }
 
 type Result struct {
-	Charges     map[string]int
+	Entries     map[string]int
 	WorkerExits int
 	Timeouts    int
 	Violations  []string
@@ -75,7 +77,7 @@ func start(cfg Config) (*worker, error) {
 	if err := cmd.Start(); err != nil {
 		return nil, err
 	}
-	replies := make(chan string)
+	replies := make(chan string, 1)
 	go func() {
 		scanner := bufio.NewScanner(out)
 		for scanner.Scan() {
@@ -86,12 +88,12 @@ func start(cfg Config) (*worker, error) {
 	if line, open := <-replies; !open || line != "ready" {
 		cmd.Process.Kill()
 		cmd.Wait()
-		return nil, fmt.Errorf("payments worker did not start: %q", line)
+		return nil, fmt.Errorf("worker did not start: %q", line)
 	}
 	return &worker{cmd: cmd, in: in, replies: replies}, nil
 }
 
-func (w *worker) charge(id, mode string, timeout time.Duration) error {
+func (w *worker) apply(id, mode string, timeout time.Duration) error {
 	if _, err := fmt.Fprintf(w.in, "%s %s\n", id, mode); err != nil {
 		return err
 	}
@@ -139,7 +141,7 @@ func Run(cfg Config) (Result, error) {
 				w = started
 			}
 			mode := modeFor(cfg, id, injected)
-			err := w.charge(id, mode, cfg.timeout())
+			err := w.apply(id, mode, cfg.timeout())
 			if err == nil {
 				break
 			}
@@ -148,6 +150,9 @@ func Run(cfg Config) (Result, error) {
 				return Result{}, err
 			}
 			w = nil
+			if attempt+1 == maxAttempts {
+				return Result{}, fmt.Errorf("retry failed for %s: %w", id, err)
+			}
 		}
 	}
 	if w != nil {
@@ -174,26 +179,39 @@ func recordFailure(w *worker, err error, result *Result) error {
 }
 
 func finish(cfg Config, result Result) (Result, error) {
-	charges, err := readLedger(cfg.Ledger)
+	entries, err := readLedger(cfg.Ledger)
 	if err != nil {
 		return Result{}, err
 	}
-	result.Charges = charges
+	result.Entries = entries
 	for _, id := range cfg.Orders {
-		if charges[id] > 1 {
-			result.Violations = append(result.Violations, fmt.Sprintf("no-double-charge: order %s charged %d times in the ledger", id, charges[id]))
+		if entries[id] == 0 {
+			return Result{}, fmt.Errorf("missing ledger entry for %s", id)
+		}
+		if cfg.Service == "inventory" && entries[id] > 1 {
+			result.Violations = append(result.Violations, fmt.Sprintf("stock-never-negative: order %s stock=%d", id, 1-entries[id]))
+		} else if entries[id] > 1 {
+			result.Violations = append(result.Violations, fmt.Sprintf("no-double-charge: order %s charged %d times in the ledger", id, entries[id]))
 		}
 	}
 	return result, nil
 }
 
+var validID = regexp.MustCompile("^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}$")
+
 func validate(cfg Config) error {
+	if cfg.Service != "" && cfg.Service != "payments" && cfg.Service != "inventory" {
+		return errors.New("service must be payments or inventory")
+	}
+	if cfg.Timeout < 0 || cfg.Timeout > time.Minute || (cfg.Timeout > 0 && cfg.Timeout < time.Millisecond) {
+		return errors.New("timeout must be 1ms to 1m or zero for default")
+	}
 	if len(cfg.Orders) == 0 {
 		return errors.New("at least one order is required")
 	}
 	seen := map[string]bool{}
 	for _, id := range cfg.Orders {
-		if id == "" || strings.ContainsAny(id, " \n,") || seen[id] {
+		if !validID.MatchString(id) || seen[id] {
 			return fmt.Errorf("invalid or duplicate order id %q", id)
 		}
 		seen[id] = true
@@ -226,22 +244,31 @@ func readLedger(path string) (map[string]int, error) {
 	if err != nil {
 		return nil, err
 	}
-	charges := map[string]int{}
+	entries := map[string]int{}
 	for _, line := range strings.Fields(string(data)) {
-		charges[line]++
+		entries[line]++
 	}
-	return charges, nil
+	return entries, nil
 }
 
 type Minimal struct {
-	Orders []string
-	Fault  Kind
-	Target string
-	Result Result
+	Service string
+	Timeout time.Duration
+	Orders  []string
+	Fault   Kind
+	Target  string
+	Result  Result
 }
 
 func (m Minimal) Command() string {
-	return fmt.Sprintf("breakpoint live -orders %s -fault %s -target %s", strings.Join(m.Orders, ","), m.Fault, m.Target)
+	command := fmt.Sprintf("breakpoint live -orders %s -fault %s -target %s", strings.Join(m.Orders, ","), m.Fault, m.Target)
+	if m.Service == "inventory" {
+		command += " -service inventory"
+	}
+	if m.Timeout > 0 {
+		command += " -timeout " + m.Timeout.String()
+	}
+	return command
 }
 
 func Minimize(cfg Config) (Minimal, error) {
@@ -276,7 +303,10 @@ func Minimize(cfg Config) (Minimal, error) {
 	if err != nil {
 		return Minimal{}, err
 	}
-	return Minimal{Orders: orders, Fault: cfg.Fault, Target: cfg.Target, Result: result}, nil
+	if len(result.Violations) == 0 {
+		return Minimal{}, errors.New("minimal replay did not reproduce failure")
+	}
+	return Minimal{Service: cfg.Service, Timeout: cfg.Timeout, Orders: orders, Fault: cfg.Fault, Target: cfg.Target, Result: result}, nil
 }
 
 func Worker(ledger string, in io.Reader, out io.Writer) int {

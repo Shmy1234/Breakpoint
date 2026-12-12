@@ -129,7 +129,7 @@ The report harness checks inline script/source parity, accessibility structure, 
 
 ## Scope & Limitations
 
-- Faults execute inside the bundled simulation, not against live services. The fixture intentionally models double charge, repeated stock decrement and unrecovered shipping failure after payment.
+- Discovery uses the bundled simulation. The [live CLI](docs/release.md) also runs local payments or inventory child processes with crash and latency injection. The fixture intentionally models double charge, repeated stock decrement and unrecovered shipping failure after payment.
 - Search tests one fault at a time. Baseline means describe the fixture and count only runs that found a failure for mean-to-first.
 - Formal owner acceptance tests and the spec remain pending. Race detection, broader display/assistive-technology coverage and real-service validation are outside the demonstrated evidence.
 - The report visualizes recorded experiments; its browser controls do not execute remote fault injection.

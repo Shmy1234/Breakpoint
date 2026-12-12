@@ -92,3 +92,42 @@ func TestLiveLatencyReplaysThroughRealProcesses(t *testing.T) {
 		t.Fatalf("unsupported: %s", out)
 	}
 }
+
+func TestInventoryReplayAndRecovery(t *testing.T) {
+	binary := filepath.Join(t.TempDir(), "breakpoint.exe")
+	if out, err := exec.Command("go", "build", "-o", binary, "../../cmd/breakpoint").CombinedOutput(); err != nil {
+		t.Fatalf("%v %s", err, out)
+	}
+	run := func(code int, args ...string) string {
+		t.Helper()
+		cmd := exec.Command(binary, args...)
+		out, _ := cmd.CombinedOutput()
+		if cmd.ProcessState.ExitCode() != code {
+			t.Fatalf("%v: %s", args, out)
+		}
+		return string(out)
+	}
+	for _, fault := range []string{"crash", "latency"} {
+		path := filepath.Join(t.TempDir(), "inventory.html")
+		out := run(1, "live", "-service", "inventory", "-orders", "a,b,c", "-target", "b", "-fault", fault, "-timeout", "300ms", "-report", path)
+		_, tail, ok := strings.Cut(out, "repro: breakpoint ")
+		repro, _, _ := strings.Cut(tail, "\n")
+		if !ok || !strings.Contains(repro, "-orders b -fault "+fault+" -target b -service inventory -timeout 300ms") || !strings.Contains(out, "minimized to 1 of 3") {
+			t.Fatal(out)
+		}
+		replay := run(1, strings.Fields(repro)...)
+		if !strings.Contains(replay, "stock-never-negative") || !strings.Contains(replay, "b ledger reservations=2") {
+			t.Fatal(replay)
+		}
+		page, err := os.ReadFile(path)
+		if err != nil || strings.Count(string(page), `class="live-edge"`) != 1 || !strings.Contains(string(page), `class="live-edge" data-caller="orders" data-callee="inventory"`) || !strings.Contains(string(page), "stock-never-negative") || !strings.Contains(string(page), repro) {
+			t.Fatalf("inventory report %v", err)
+		}
+	}
+	if out := run(0, "live", "-service", "inventory", "-orders", "b"); !strings.Contains(out, "b ledger reservations=1 stock=0") {
+		t.Fatal(out)
+	}
+	run(2, "live", "-service", "external")
+	run(2, "live", "-orders", "a;b")
+	run(2, "live", "-timeout", "1ns")
+}

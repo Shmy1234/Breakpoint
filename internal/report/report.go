@@ -172,13 +172,17 @@ type LiveEvidence struct {
 	Orders        int
 	MinimalOrders int
 	WorkerExits   int
-	Charges       int
+	Service       string
+	Entries       int
 	Order         string
 	Command       string
 }
 
 func RenderLive(result campaign.Result, evidence LiveEvidence) ([]byte, error) {
 	view := buildView(result)
+	if evidence.Service == "" {
+		evidence.Service = "payments"
+	}
 	view.Live = &evidence
 	return renderWithReplay(view, result.Failures)
 }

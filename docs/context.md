@@ -49,6 +49,6 @@ Random fault testing can repeat low-value experiments and miss failures that vio
 - Should Kubernetes work remain deferred until the core fault workflow is validated?
 
 ## Live process replay
-- `breakpoint live` reproduces no-double-charge with a real payments worker process exit. It is owned-demo only. See docs/upstream-audit.md.
-- `breakpoint live ... -report` minimizes the real-process case with ddmin and renders it on the orders>payments edge of the topology report.
-- Live faults: crash and latency on the payments worker (`-fault`, `-target`). The portable release comes from `scripts/release.sh`, with instructions in `docs/release.md`.
+- `breakpoint live -service payments|inventory` runs only bundled local workers. Payments is the default. Both append and sync one event per operation before a crash or delayed reply. One retry can duplicate a charge or decrement the order's single inventory unit twice.
+- DDMin retries real processes on fresh ledgers. The printed command preserves inventory selection and explicit positive timeouts. The HTML report marks the selected edge and separates measured evidence from simulated discovery.
+- See [release instructions](release.md) for failure and clean controls. Build with `sh scripts/release.sh`. Run `python scripts/smoke-release.py` from the repository root on Windows amd64 or Linux amd64 to verify checksums and exercise the extracted CLI.
