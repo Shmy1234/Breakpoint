@@ -28,3 +28,9 @@ Breakpoint is a portable command-line tool. It writes a static HTML topology rep
 Compare `sha256sum -c SHA256SUMS` (or `Get-FileHash`) with the published `SHA256SUMS` file before unzipping.
 
 License: Apache-2.0, see LICENSE.
+
+## Verify recovery
+
+Run the printed live repro command again with `-recover` appended. The bundled worker records each order once and reloads recorded IDs after a crash or timeout. A fresh worker then replays all orders without a fault and checks that the same ledger stays byte-for-byte unchanged. Exit 0 indicates success. Omit the flag to reproduce the original duplicate.
+
+Each CLI invocation owns one temporary ledger. This tests single-writer retry safety within that invocation. It does not repair previous duplicates or persist data across commands.

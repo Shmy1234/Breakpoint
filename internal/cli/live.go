@@ -13,6 +13,7 @@ import (
 
 func liveCommand(args []string, env Env) (int, error) {
 	set := newFlagSet("live", env)
+	recoverMode := set.Bool("recover", false, "deduplicate retries and verify replay on the same ledger")
 	orders := set.String("orders", "o1,o2,o3", "comma-separated order ids")
 	service := set.String("service", "payments", "bundled worker: payments or inventory")
 	fault := set.String("fault", "", "crash or latency, applied to the selected worker process")
@@ -32,7 +33,7 @@ func liveCommand(args []string, env Env) (int, error) {
 	}
 	defer os.RemoveAll(dir)
 	ids := strings.Split(*orders, ",")
-	cfg := live.Config{Service: *service, Orders: ids, Fault: live.Kind(*fault), Target: *target, Timeout: *timeout, Spawn: func(ledger string) []string { return []string{self, *service + "-worker", ledger} }}
+	cfg := live.Config{Recover: *recoverMode, Service: *service, Orders: ids, Fault: live.Kind(*fault), Target: *target, Timeout: *timeout, Spawn: func(ledger string) []string { return []string{self, *service + "-worker", ledger} }}
 	cfg.Ledger = filepath.Join(dir, "ledger")
 	result, err := live.Run(cfg)
 	if err != nil {
@@ -40,8 +41,17 @@ func liveCommand(args []string, env Env) (int, error) {
 	}
 	printLive(env, cfg, result)
 	if len(result.Violations) == 0 {
+		if cfg.Recover {
+			if (cfg.Fault == live.Crash && result.WorkerExits != 1) || (cfg.Fault == live.Latency && result.Timeouts != 1) {
+				return exitUsage, fmt.Errorf("expected fault was not observed")
+			}
+			fmt.Fprintln(env.Out, "recovery verified: same ledger unchanged after replay")
+		}
 		fmt.Fprintln(env.Out, "no invariant violated")
 		return exitOK, nil
+	}
+	if cfg.Recover {
+		return exitViolated, nil
 	}
 	cfg.Ledger = filepath.Join(dir, "minimize")
 	minimal, err := live.Minimize(cfg)

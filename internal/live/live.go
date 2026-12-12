@@ -34,6 +34,7 @@ var errTimeout = errors.New("worker did not reply before the timeout")
 type Spawn func(ledger string) []string
 
 type Config struct {
+	Recover bool
 	Service string
 	Orders  []string
 	Fault   Kind
@@ -125,9 +126,16 @@ func Run(cfg Config) (Result, error) {
 	if err := validate(cfg); err != nil {
 		return Result{}, err
 	}
+	if cfg.Recover {
+		return recoverOrders(cfg)
+	}
 	if err := os.WriteFile(cfg.Ledger, nil, 0o600); err != nil {
 		return Result{}, err
 	}
+	return execute(cfg)
+}
+
+func execute(cfg Config) (Result, error) {
 	result := Result{}
 	var w *worker
 	injected := false
@@ -141,11 +149,14 @@ func Run(cfg Config) (Result, error) {
 				w = started
 			}
 			mode := modeFor(cfg, id, injected)
+			if cfg.Recover {
+				mode = "once:" + mode
+			}
 			err := w.apply(id, mode, cfg.timeout())
 			if err == nil {
 				break
 			}
-			injected = injected || mode != "0"
+			injected = injected || strings.TrimPrefix(mode, "once:") != "0"
 			if err := recordFailure(w, err, &result); err != nil {
 				return Result{}, err
 			}
@@ -315,6 +326,10 @@ func Worker(ledger string, in io.Reader, out io.Writer) int {
 		return 2
 	}
 	defer file.Close()
+	seen, err := readLedger(ledger)
+	if err != nil {
+		return 2
+	}
 	fmt.Fprintln(out, "ready")
 	scanner := bufio.NewScanner(in)
 	for scanner.Scan() {
@@ -322,7 +337,16 @@ func Worker(ledger string, in io.Reader, out io.Writer) int {
 		if len(fields) != 2 {
 			return 2
 		}
-		if code := handle(file, fields[0], fields[1], out); code >= 0 {
+		id, mode := fields[0], fields[1]
+		if raw, once := strings.CutPrefix(mode, "once:"); once {
+			if seen[id] > 0 {
+				fmt.Fprintln(out, "ok")
+				continue
+			}
+			seen[id] = 1
+			mode = raw
+		}
+		if code := handle(file, id, mode, out); code >= 0 {
 			return code
 		}
 	}

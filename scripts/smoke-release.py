@@ -45,6 +45,11 @@ with tempfile.TemporaryDirectory() as directory:
                          "-fault", fault, "-timeout", "500ms", "-report", "live.html")
             command = output.split("repro: breakpoint ")[1].splitlines()[0]
             replay = run(1, *command.split())
+            recovered = run(0, *command.split(), "-recover")
+            counts = "1, timeouts observed: 0" if fault == "crash" else "0, timeouts observed: 1"
+            entry = "b ledger reservations=1 stock=0" if service == "inventory" else "b ledger charges=1"
+            if any(value not in recovered for value in (counts, entry, "same ledger unchanged after replay")):
+                raise ValueError(recovered)
             page = (root / "live.html").read_text(encoding="utf8")
             marker = f'class="live-edge" data-caller="orders" data-callee="{service}"'
             if marker not in page or invariant not in replay or "minimized to 1 of 3" not in output:

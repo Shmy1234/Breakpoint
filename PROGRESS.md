@@ -58,3 +58,9 @@ Protected paths changed: none.
 - Baseline and implementation `./verify --fast` passed (20261212T160717Z and 20261212T160850Z). The new CLI test first failed on unknown -service. Both faults now minimize three orders to b, replay to stock=-1 (exit 1), and a fresh control returns stock=0 (exit 0). This tests removal of the fault, not repair of a corrupted ledger.
 - Built `sh scripts/release.sh local-inventory` under artifacts/release with explicit Unix executable modes. The previous Windows-built Linux ZIP had mode 0666. All three checksums verified. Ran `python scripts/smoke-release.py` on Windows amd64 and `wsl -d Ubuntu-24.04 -- python3 scripts/smoke-release.py` on Linux amd64. Both extracted packages passed discovery, invalid service rejection, crash and latency minimization and replay on both services, and clean controls.
 - `node scripts/check-report.mjs artifacts/inventory.html` passed including 37 declared color pairs. No new browser/axe run. Darwin arm64 is built and checksummed only. Hosted CI and publication remain outside local scope. No protected paths changed.
+
+## 2026-12-12 round 5 — same-ledger recovery
+
+- Added optional live `-recover` for both local services. The worker reloads recorded IDs before readiness, deduplicates retries and replays through a fresh process on the same ledger. Existing duplicates remain violations. Each CLI invocation still uses temporary single-writer storage.
+- Baseline and final fast verification passed (20261212T213855Z and 20261212T214230Z). Recovery tests initially failed on missing Config.Recover. One latency retry timed out before moving ledger reads ahead of readiness.
+- Rebuilt local-recovery archives and verified all three hashes. Windows amd64 package smoke passed crash and latency repro, recovery and clean controls for payments and inventory. Linux and Darwin packages were not executed this round.
