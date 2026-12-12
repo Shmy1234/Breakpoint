@@ -1,44 +1,48 @@
-# Breakpoint
+# Breakpoint | Make reliability failures small enough to explain
 
-Find reliability bugs from service traces, then shrink each failure into a deterministic replay.
+**A fault is useful only when it breaks a business invariant and survives reproduction.**  
+**Breakpoint ranks trace-derived experiments, minimizes each failure, and verifies its replay before reporting it.**
 
-Breakpoint is a Go reliability lab for backend developers and SREs. It builds a dependency graph from a bundled checkout simulation, ranks fault experiments, checks business invariants, and turns failures into small, replayable cases.
+Built by [Sahil Regonda](https://github.com/Shmy1234) | Go 1.23+ | Standard library only | Seeded in-process simulation | Offline HTML + JSON evidence
 
-## Try the demo
+![Breakpoint reliability report with campaign evidence and the checkout dependency graph](docs/images/report-desktop-dark.png)
 
-For a zero-install preview, download this repository and open [demo/index.html](demo/index.html) in a browser. It works offline. Its [evidence](demo/evidence.json) and [results](demo/results.md) come from the seeded simulation.
+## Headline Performance & Verification Metrics
 
-Requires **Go 1.23 or newer**. No containers, external services, npm install, or runtime dependencies.
+All reliability results are **simulated**, using the bundled checkout fixture with deliberately planted bugs. Ranking uses fixture-specific hints; these results do not establish an advantage on real services.
 
-```sh
-go run ./cmd/breakpoint demo
-```
+| Evidence | Result | Provenance and reproduction |
+| --- | --- | --- |
+| Ranked campaign, seed 1234 | 3 distinct invariant failures in 20 experiments; first failing experiment 1 of 20 | Simulated, replay-verified; `sh scripts/results.sh` |
+| Minimized reproductions | Every case: 8 orders to 1 order with 1 fault | Simulated, replay-verified; `sh scripts/results.sh` |
+| Reduction replay for stock failure | 8, 3, 2, 1 orders; retained `orders > inventory` latency fault | Simulated recorded reductions; `go run ./cmd/breakpoint demo` |
+| Report checks | 14 Node tests passed; 59 declared color pairs checked | Measured test result and modeled color contrast, respectively; [verification record](PROGRESS.md) |
+| Recorded browser audit | 0 axe violations, 0 horizontal overflow, no page errors at 1440 px and 375 px, dark/light | Measured historical checks; [verification scope](PROGRESS.md) |
 
-This command generates seeded sample data and opens `artifacts/demo/index.html` in your default browser. In a headless environment, run `go run ./cmd/breakpoint demo -no-open` and download/open that HTML file locally. The report is self-contained and can be hosted as a static page.
+Default discovery uses seed 1234, 8 orders and runs 20 of the 20 budgeted experiments. Baselines use seeds 1 through 20, 8 orders per seed and 5 experiments per strategy per seed.
 
-**A quick tour:** inspect the trace-derived graph, step through the fault reduction replay, filter the experiment table, then copy a minimized reproduction. Run it from the repository root. Replay **exit code 1** confirms the invariant failure; discovery and demo exit 0 after successful reporting. Exit 2 indicates invalid input or an operational error.
+| Strategy | Runs with failure (simulated) | Mean experiments to first (simulated) | Mean distinct invariants/run (simulated) |
+|---|---:|---:|---:|
+| ranked | 20/20 | 1.00 | 2.00 |
+| random | 19/20 | 2.21 | 1.60 |
+| exhaustive | 20/20 | 3.00 | 1.00 |
 
-![Breakpoint dark report with simulated campaign counts and the checkout dependency graph](docs/images/report-desktop-dark.png)
+The mean to first includes runs that found a failure. The random strategy missed in 1 run. All 3 discovered cases reduce from 8 orders to 1 order and 1 fault **in simulation**.
 
-[Light desktop report](docs/images/report-desktop-light.png) · [Mobile report](docs/images/report-mobile.png) · [Dependency graph SVG](docs/images/dependency-graph.svg)
+Ranking uses hints about the same fixture's invariant owners and planted bugs. These results show the lab working and do not establish a general advantage over random search.
 
-## Why this exists
+Reproduce every campaign and comparison figure above with `sh scripts/results.sh` (PowerShell: `powershell -File scripts/results.ps1`). These regenerate ignored `artifacts/demo/index.html`, `evidence.json` and `results.md`. Compare directly with `go run ./cmd/breakpoint compare -repeats 20 -budget 5`. Source snapshots: [JSON evidence](demo/evidence.json), [results](demo/results.md), and [walkthrough notes](docs/video-notes.md).
 
-Random fault selection spends a limited experiment budget on dependencies that may not affect important business state. Breakpoint explores whether trace-derived mutation and invariant-owner hints can put useful faults earlier in that budget.
 
-The owned fixture deliberately contains a retry that charges twice, a repeated stock decrement, and an unrecovered shipping failure after payment. The lab discovers those failures; it does not repair the planted application bugs.
+## Key Engineering Highlights & Tradeoffs
 
-## What works
+- **Report only reproducible failures.** Delta debugging removes orders and faults while preserving the same violated invariant. Each minimized scenario is replayed from its seed before it enters the evidence bundle.
+- **Rank with trace structure and business ownership.** Mutation flags, invariant-owner hints and call count prioritize internal dependency edges. This makes the heuristic explainable, but the fixture-specific hints limit conclusions about general search performance.
+- **Make retries observable.** Simulated latency runs the callee but loses the first response; retrying a non-idempotent charge or stock decrement exposes the planted bugs. Error, crash and partition have distinct semantics.
+- **Own nondeterminism.** Each run owns its state and virtual clock, with an explicitly seeded PCG source. File output and browser launching stay at the CLI boundary.
+- **Keep evidence inspectable offline.** HTML includes no remote assets, dynamic evidence is template-escaped, and core evidence remains readable without JavaScript. Reduced-motion users retain the step controls and slider.
 
-- Seeded checkout workload and virtual time with trace-shaped spans.
-- Latency, error, crash and partition simulation on internal dependency edges.
-- Ranked, seeded-random and exhaustive single-fault search.
-- Checks for double charging, negative stock and paid orders that never ship.
-- Delta debugging over faults and orders; deterministic replay verification before reporting.
-- A fault reduction replay in the report: play, step or scrub through each reduction delta debugging accepted for the first failure, with the retained order's original and minimized traces side by side. All frames come from the simulated run.
-- A dark-first results dashboard with a light theme, accessible table alternative to the graph, filters, copy controls and empty/error feedback. Evidence remains readable without JavaScript.
-
-## Architecture
+## System Architecture
 
 ```mermaid
 flowchart LR
@@ -55,29 +59,46 @@ flowchart LR
 
 The core uses only the Go standard library. Simulation state and virtual time belong to each run. Randomness uses an explicitly seeded PCG source. File writes and browser launching live at the CLI boundary. See [architecture](docs/architecture.md) for package direction and fault semantics.
 
-## Reproduce the results
+| Real package | Responsibility |
+| --- | --- |
+| [cmd/breakpoint](cmd/breakpoint), [internal/cli](internal/cli) | Composition, commands, file output and OS browser boundary |
+| [internal/trace](internal/trace), [internal/fault](internal/fault) | Dependency graph and fault catalogue |
+| [internal/shop](internal/shop), [internal/invariant](internal/invariant) | Seeded checkout execution and business checks |
+| [internal/campaign](internal/campaign), [internal/minimize](internal/minimize) | Search, strategy comparison, reduction and replay verification |
+| [internal/report](internal/report) | Self-contained HTML, replay controls and evidence presentation |
 
-From the repository root:
+## 60-Second Interactive Demo
+
+Requires Go 1.23+. From the repository root:
 
 ```sh
-sh scripts/results.sh
+go run ./cmd/breakpoint demo
 ```
 
-Windows PowerShell: `powershell -File scripts/results.ps1`, or run `go run ./cmd/breakpoint demo -no-open` directly if script execution is restricted.
+The command writes `artifacts/demo/index.html`, `evidence.json` and `results.md`, then opens the report. Use `-no-open` in a headless environment. For a zero-install preview, open the checked-in [demo/index.html](demo/index.html) directly; a Go test checks byte parity with fresh output.
 
-These scripts regenerate `artifacts/demo/index.html`, `evidence.json` and `results.md`. JSON includes the baseline spans, campaign, minimized cases and comparison aggregates. Refresh the checked-in snapshot with `sh scripts/results.sh -out demo`. Default discovery uses seed 1234, 8 orders and runs 20 of the 20 budgeted experiments. Baselines use seeds 1 through 20, 8 orders per seed and 5 experiments per strategy per seed.
+1. Read the scope note and campaign metrics, then highlight `inventory` in the dependency graph and accessible table.
+2. Open `stock-never-negative`, then play or scrub **Fault reduction replay** through 8, 3, 2, 1 orders. Compare the retained order's original and minimized traces.
+3. Filter **Violations only**, then copy a reproduction. This stock failure replay confirms the violation:
 
-| Strategy | Runs with failure (simulated) | Mean experiments to first (simulated) | Mean distinct invariants/run (simulated) |
-|---|---:|---:|---:|
-| ranked | 20/20 | 1.00 | 2.00 |
-| random | 19/20 | 2.21 | 1.60 |
-| exhaustive | 20/20 | 3.00 | 1.00 |
+```sh
+go run ./cmd/breakpoint replay -seed 1234 -faults 'orders>inventory:latency' -orders o3:gizmo:2
+```
 
-The mean to first includes runs that found a failure. The random strategy missed in 1 run. All 3 discovered cases reduce from 8 orders to 1 order and 1 fault **in simulation**.
+Replay exit code **1** confirms the invariant failure. Discovery/demo exit **0** after successful reporting; exit **2** indicates invalid input or an operational error.
 
-Ranking uses hints about the same fixture's invariant owners and planted bugs. These results show the lab working and do not establish a general advantage over random search.
+<details>
+<summary>Light theme, mobile layout and dependency graph</summary>
 
-## CLI
+![Breakpoint light desktop report](docs/images/report-desktop-light.png)
+
+![Breakpoint mobile report](docs/images/report-mobile.png)
+
+![Trace-derived dependency graph](docs/images/dependency-graph.svg)
+
+</details>
+
+### CLI reference
 
 ```sh
 go run ./cmd/breakpoint discover -seed 1234 -strategy ranked -budget 20 -report artifacts/report.html
@@ -91,12 +112,22 @@ Discovery runs its bounded single-fault budget by default. Use `-stop-on-first` 
 
 Use `-h` after a command to see its flags. `RANDOM_SEED` supplies the default seed; explicit `-seed` takes precedence. The demo writes to `artifacts/demo` by default; `-out` selects another directory.
 
-## Verification and limits
+## Verification & Reproducibility
 
-Run `sh ./verify --fast` for docs, hygiene, gofmt, vet and tests; `sh ./verify --full` also checks the branch diff and commit policy. Go and Python are required by verification.
+```sh
+sh ./verify --fast
+sh ./verify --full
+node scripts/check-report.mjs demo/index.html
+node --test scripts/check-report.test.mjs scripts/report-interactions.test.mjs
+```
 
-With Node.js, run `node scripts/check-report.mjs` for JavaScript syntax, inline source parity, accessibility structure, README metric parity and modeled color contrast. Pass a report path to check a generated report. Results are written to `artifacts/report-check.json`. Run `node --test scripts/check-report.test.mjs scripts/report-interactions.test.mjs` to exercise the checker and report interactions.
+Go and Python are required by the verifier; Node is required by the report harness. Fast verification checks documentation, hygiene, gofmt, vet and Go tests. Full verification also checks branch diff and commit policy.
 
-- Faults run inside the bundled simulation. The fixture models latency, errors, crashes and partitions in process.
-- Search tests one fault at a time. The displayed means describe the bundled fixture.
-- The spec and formal owner acceptance tests remain pending. See [PROGRESS.md](PROGRESS.md) for the measured Go, Node and browser checks.
+The report harness checks inline script/source parity, accessibility structure, exact README metric/protocol parity and **59 declared color pairs** (modeled contrast). The recorded Node suite has **14 tests**, **0 failures**. Go tests include fresh-demo byte parity and accepted reduction coverage; use `go test -json ./...` to enumerate the current Go test count. Browser results in [PROGRESS.md](PROGRESS.md) are historical measured checks, not a full accessibility certification.
+
+## Scope & Limitations
+
+- Faults execute inside the bundled simulation, not against live services. The fixture intentionally models double charge, repeated stock decrement and unrecovered shipping failure after payment.
+- Search tests one fault at a time. Baseline means describe the fixture and count only runs that found a failure for mean-to-first.
+- Formal owner acceptance tests and the spec remain pending. Race detection, broader display/assistive-technology coverage and real-service validation are outside the demonstrated evidence.
+- The report visualizes recorded experiments; its browser controls do not execute remote fault injection.
