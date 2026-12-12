@@ -64,3 +64,11 @@ Protected paths changed: none.
 - Added optional live `-recover` for both local services. The worker reloads recorded IDs before readiness, deduplicates retries and replays through a fresh process on the same ledger. Existing duplicates remain violations. Each CLI invocation still uses temporary single-writer storage.
 - Baseline and final fast verification passed (20261212T213855Z and 20261212T214230Z). Recovery tests initially failed on missing Config.Recover. One latency retry timed out before moving ledger reads ahead of readiness.
 - Rebuilt local-recovery archives and verified all three hashes. Windows amd64 package smoke passed crash and latency repro, recovery and clean controls for payments and inventory. Linux and Darwin packages were not executed this round.
+
+## 2026-12-12: targeted design fixes
+
+- Removed the dot-grid background behind the dependency graph.
+- Removed the boxed panel and nested active-case card in the left incident chronology column, replacing them with hairline dividers and a left accent rule.
+- Changed `.eyebrow` labels from uppercase letter-spaced monospace to sentence-case body type.
+- Regenerated `demo/index.html` and `docs/images/` screenshots.
+- Verified with `go test ./...`, `node scripts/check-report.mjs demo/index.html` (37 color pairs), `node --test scripts/` (15 passed, 0 failed), and `GUARD_BASE=origin/main python scripts/guard.py`.
