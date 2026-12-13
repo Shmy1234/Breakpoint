@@ -29,8 +29,21 @@ export default async function ReportDetailPage({
         <ReportExporter run={run} />
       </div>
 
+      <section className="bp-surface rounded-lg p-5 flex flex-col gap-3">
+        <h2 className="text-lg font-semibold m-0">Campaign results</h2>
+        <p className="text-sm m-0">
+          Seed {run.seed} ? {run.strategy} ? {run.distinctFailures} distinct invariant failures
+          across {run.experimentsRun} experiments.
+          {run.firstFailureIndex != null && ` First failure at experiment ${run.firstFailureIndex}.`}
+        </p>
+        <div className="flex flex-wrap gap-4 text-sm underline">
+          <Link href={`/app/discovery/${run.id}`}>Inspect fault experiments</Link>
+          <Link href={`/app/timeline/${run.id}`}>Trace the incident</Link>
+        </div>
+      </section>
+
       <section className="bp-surface rounded-lg p-5 flex flex-col gap-4">
-        <h2 className="text-lg font-semibold m-0">Strategy comparison baseline (20 seeds, budget {run.comparisonBudget})</h2>
+        <h2 className="text-lg font-semibold m-0">Strategy comparison baseline ({run.comparison[0]?.Seeds} seeds, budget {run.comparisonBudget})</h2>
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-sm">
             <thead>

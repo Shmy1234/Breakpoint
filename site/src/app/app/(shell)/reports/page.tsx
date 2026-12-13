@@ -18,7 +18,7 @@ export default function ReportsIndexPage() {
         <div>
           <h1 className="text-2xl font-semibold m-0">Reliability reports</h1>
           <p className="text-sm bp-muted mt-1 mb-0">
-            Simulated strategy baselines across 20 seeds (budget {featured.comparisonBudget}) and replay-verified evidence bundles.
+            Simulated strategy baselines across {featured.comparison[0]?.Seeds} seeds (budget {featured.comparisonBudget}) and replay-verified evidence bundles.
           </p>
         </div>
         <ReportExporter run={featured} />
