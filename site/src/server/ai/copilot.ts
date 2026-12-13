@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import OpenAI from "openai";
 import { getDb, schema } from "@/server/db";
 import type { BreakpointRun } from "@/server/runs/types";
@@ -60,32 +60,33 @@ export async function consumeDailyUsage(
 ): Promise<{ allowed: boolean; used: number; remaining: number; limit: number }> {
   const db = await getDb();
   const dayKey = currentUtcDayKey(now);
-  const rows = await db
-    .select()
-    .from(schema.aiUsage)
-    .where(and(eq(schema.aiUsage.subjectKey, subjectKey), eq(schema.aiUsage.dayKey, dayKey)));
-  const current = rows[0]?.count ?? 0;
-  if (current >= limitToday) {
-    return { allowed: false, used: current, remaining: 0, limit: limitToday };
-  }
-  if (rows[0]) {
-    await db
-      .update(schema.aiUsage)
-      .set({ count: current + 1, updatedAt: now })
-      .where(eq(schema.aiUsage.id, rows[0].id));
-  } else {
-    await db.insert(schema.aiUsage).values({
+  const inserted = await db
+    .insert(schema.aiUsage)
+    .values({
       id: crypto.randomUUID(),
       subjectKey,
       dayKey,
       count: 1,
       updatedAt: now
-    });
+    })
+    .onConflictDoUpdate({
+      target: [schema.aiUsage.subjectKey, schema.aiUsage.dayKey],
+      set: {
+        count: sql`${schema.aiUsage.count} + 1`,
+        updatedAt: now
+      },
+      setWhere: sql`${schema.aiUsage.count} < ${limitToday}`
+    })
+    .returning({ count: schema.aiUsage.count });
+
+  if (inserted.length === 0) {
+    return { allowed: false, used: limitToday, remaining: 0, limit: limitToday };
   }
+  const used = inserted[0].count;
   return {
     allowed: true,
-    used: current + 1,
-    remaining: Math.max(0, limitToday - (current + 1)),
+    used,
+    remaining: Math.max(0, limitToday - used),
     limit: limitToday
   };
 }
@@ -98,28 +99,25 @@ export async function checkRateLimit(
   const db = await getDb();
   const windowKey = now.toISOString().slice(0, 13);
   const rows = await db
-    .select()
-    .from(schema.rateLimits)
-    .where(and(eq(schema.rateLimits.bucketKey, bucketKey), eq(schema.rateLimits.windowKey, windowKey)));
-  const current = rows[0]?.count ?? 0;
-  if (current >= maxPerHour) {
-    return false;
-  }
-  if (rows[0]) {
-    await db
-      .update(schema.rateLimits)
-      .set({ count: current + 1, updatedAt: now })
-      .where(eq(schema.rateLimits.id, rows[0].id));
-  } else {
-    await db.insert(schema.rateLimits).values({
+    .insert(schema.rateLimits)
+    .values({
       id: crypto.randomUUID(),
       bucketKey,
       windowKey,
       count: 1,
       updatedAt: now
-    });
-  }
-  return true;
+    })
+    .onConflictDoUpdate({
+      target: [schema.rateLimits.bucketKey, schema.rateLimits.windowKey],
+      set: {
+        count: sql`${schema.rateLimits.count} + 1`,
+        updatedAt: now
+      },
+      setWhere: sql`${schema.rateLimits.count} < ${maxPerHour}`
+    })
+    .returning({ count: schema.rateLimits.count });
+
+  return rows.length > 0;
 }
 
 export function buildNextFaultSuggestion(run: BreakpointRun): {

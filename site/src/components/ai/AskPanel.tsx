@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Send, Sparkles } from "lucide-react";
 import { MotionButton } from "@/components/ui/MotionButton";
+import { TurnstileWidget } from "@/components/ui/TurnstileWidget";
 import type { RunSummary } from "@/server/runs/types";
 
 interface CitationItem {
@@ -29,6 +30,8 @@ interface AskPanelProps {
   runs: RunSummary[];
   defaultRunId?: string;
   compact?: boolean;
+  isGuest?: boolean;
+  turnstileSiteKey?: string;
 }
 
 const SUGGESTED_PROMPTS = [
@@ -37,10 +40,17 @@ const SUGGESTED_PROMPTS = [
   "Compare ranked search against random and exhaustive baselines."
 ];
 
-export function AskPanel({ runs, defaultRunId = "ranked-seed-1234-b20", compact = false }: AskPanelProps) {
+export function AskPanel({
+  runs,
+  defaultRunId = "ranked-seed-1234-b20",
+  compact = false,
+  isGuest = false,
+  turnstileSiteKey = ""
+}: AskPanelProps) {
   const [chosenRunId, setChosenRunId] = useState<string | null>(null);
   const selectedRunId = chosenRunId ?? defaultRunId;
   const [question, setQuestion] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<CopilotAnswer | null>(null);
@@ -68,7 +78,11 @@ export function AskPanel({ runs, defaultRunId = "ranked-seed-1234-b20", compact 
       const res = await fetch("/api/ai/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: trimmed, runId: selectedRunId })
+        body: JSON.stringify({
+          question: trimmed,
+          runId: selectedRunId,
+          turnstileToken: turnstileToken || undefined
+        })
       });
       const data = await res.json();
       if (!res.ok) {
@@ -176,6 +190,9 @@ export function AskPanel({ runs, defaultRunId = "ranked-seed-1234-b20", compact 
             color: "var(--bp-text)"
           }}
         />
+        {isGuest && turnstileSiteKey && (
+          <TurnstileWidget siteKey={turnstileSiteKey} onToken={setTurnstileToken} />
+        )}
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs bp-muted">Cites real simulated Go engine runs only.</span>
           <MotionButton

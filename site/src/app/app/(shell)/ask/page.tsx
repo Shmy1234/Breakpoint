@@ -1,11 +1,13 @@
 import React from "react";
 import { AskPanel } from "@/components/ai/AskPanel";
+import { getSessionContext } from "@/server/auth";
 import { listRunSummaries } from "@/server/runs/loader";
 
 export const dynamic = "force-dynamic";
 
-export default function AskPage() {
+export default async function AskPage() {
   const runs = listRunSummaries();
+  const session = await getSessionContext();
   return (
     <div className="max-w-3xl flex flex-col gap-4">
       <div>
@@ -16,7 +18,12 @@ export default function AskPage() {
         </p>
       </div>
       <div className="bp-surface rounded-lg p-5">
-        <AskPanel runs={runs} defaultRunId={runs[0]?.id || "ranked-seed-1234-b20"} />
+        <AskPanel
+          runs={runs}
+          defaultRunId={runs[0]?.id || "ranked-seed-1234-b20"}
+          isGuest={session?.user.isGuest ?? true}
+          turnstileSiteKey={process.env.TURNSTILE_SITE_KEY || ""}
+        />
       </div>
     </div>
   );

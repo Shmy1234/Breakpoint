@@ -18,7 +18,7 @@ test.describe("Breakpoint site end-to-end", () => {
     fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
   });
 
-  test("public home page renders scenery, carousel, passes axe, and captures theme screenshots", async ({
+  test("public home and auth pages pass axe and capture desktop/phone theme screenshots", async ({
     page
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -44,21 +44,24 @@ test.describe("Breakpoint site end-to-end", () => {
     await page.evaluate(() => {
       document.documentElement.setAttribute("data-theme", "dark");
     });
+    await page.waitForTimeout(200);
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "home-mobile-dark.png"), fullPage: true });
 
     await page.evaluate(() => {
       document.documentElement.setAttribute("data-theme", "light");
     });
+    await page.waitForTimeout(200);
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "home-mobile-light.png"), fullPage: true });
 
-    for (const route of ["/privacy", "/terms", "/ai"]) {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    for (const route of ["/privacy", "/terms", "/ai", "/sign-in", "/sign-up"]) {
       await page.goto(route);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await assertNoSeriousAxeViolations(page, route);
     }
   });
 
-  test("guest demo signs in, explores library and every feature page, and queries copilot", async ({
+  test("guest demo explores library, nested folders, feature pages, read-only guard, and copilot cap", async ({
     page
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -68,17 +71,26 @@ test.describe("Breakpoint site end-to-end", () => {
     await expect(page.getByRole("heading", { name: "Workspace dashboard" })).toBeVisible();
     await assertNoSeriousAxeViolations(page, "app-dashboard");
 
+    const guestWriteStatus = await page.evaluate(async () => {
+      const res = await fetch("/api/library", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "folder", name: "Should fail" })
+      });
+      return res.status;
+    });
+    expect(guestWriteStatus).toBe(403);
+
     await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
+    await page.waitForTimeout(200);
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "app-desktop-dark.png"), fullPage: true });
     await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
+    await page.waitForTimeout(200);
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "app-desktop-light.png"), fullPage: true });
 
-    await page.goto("/app/library");
-    await expect(page.getByRole("heading", { name: "Run library" })).toBeVisible();
-    await expect(page.getByText("Getting started")).toBeVisible();
-    await assertNoSeriousAxeViolations(page, "app-library");
-
     for (const route of [
+      "/app/library",
+      "/app/library/guest-folder-campaigns",
       "/app/discovery",
       "/app/discovery/ranked-seed-1234-b20",
       "/app/timeline",
@@ -103,7 +115,7 @@ test.describe("Breakpoint site end-to-end", () => {
     await assertNoSeriousAxeViolations(page, "app-ask");
   });
 
-  test("sign-up creates a personal workspace with Getting started folder and writable library", async ({
+  test("sign-up, sign-out, sign-in, and writable personal library work end-to-end", async ({
     page
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -121,5 +133,15 @@ test.describe("Breakpoint site end-to-end", () => {
     await page.getByPlaceholder("New folder name...").fill("Incident drills");
     await page.getByRole("button", { name: "Create folder" }).click();
     await expect(page.getByText("Incident drills")).toBeVisible();
+
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await page.waitForURL("**/");
+
+    await page.goto("/sign-in");
+    await page.getByLabel("Email").fill(uniqueEmail);
+    await page.getByLabel("Password").fill("BreakpointTest123!");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.waitForURL("**/app", { timeout: 20000 });
+    await expect(page.getByRole("heading", { name: "Workspace dashboard" })).toBeVisible();
   });
 });

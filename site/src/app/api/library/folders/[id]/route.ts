@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getSessionContext } from "@/server/auth";
 import { getDb, schema } from "@/server/db";
+import { folderBelongsToWorkspace, wouldCreateFolderCycle } from "@/server/library/validate";
 
 const patchFolderSchema = z.object({
   name: z.string().trim().min(1).max(80).optional(),
@@ -25,6 +26,16 @@ export async function PATCH(
   const parsed = patchFolderSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid update" }, { status: 400 });
+  }
+  if (parsed.data.parentId !== undefined) {
+    const validParent = await folderBelongsToWorkspace(parsed.data.parentId, session.workspaceId);
+    if (!validParent) {
+      return NextResponse.json({ error: "Parent folder not found in workspace" }, { status: 400 });
+    }
+    const createsCycle = await wouldCreateFolderCycle(id, parsed.data.parentId, session.workspaceId);
+    if (createsCycle) {
+      return NextResponse.json({ error: "Cannot move a folder inside itself or a descendant" }, { status: 400 });
+    }
   }
   const db = await getDb();
   await db

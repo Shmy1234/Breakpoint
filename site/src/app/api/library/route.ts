@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getSessionContext, GUEST_WORKSPACE_ID } from "@/server/auth";
 import { getDb, schema } from "@/server/db";
+import { folderBelongsToWorkspace } from "@/server/library/validate";
 
 const createFolderSchema = z.object({
   type: z.literal("folder"),
@@ -67,6 +68,10 @@ export async function POST(request: NextRequest) {
   const db = await getDb();
 
   if (parsed.data.type === "folder") {
+    const validParent = await folderBelongsToWorkspace(parsed.data.parentId, session.workspaceId);
+    if (!validParent) {
+      return NextResponse.json({ error: "Parent folder not found in workspace" }, { status: 400 });
+    }
     const id = crypto.randomUUID();
     const record = {
       id,
@@ -79,6 +84,10 @@ export async function POST(request: NextRequest) {
   }
 
   if (parsed.data.type === "item") {
+    const validFolder = await folderBelongsToWorkspace(parsed.data.folderId, session.workspaceId);
+    if (!validFolder) {
+      return NextResponse.json({ error: "Destination folder not found in workspace" }, { status: 400 });
+    }
     const id = crypto.randomUUID();
     const record = {
       id,

@@ -1,6 +1,6 @@
 {
   "id": "ranked-seed-7-b20",
-  "title": "Ranked discovery · seed 7",
+  "title": "Ranked discovery - seed 7",
   "kind": "simulated",
   "seed": 7,
   "strategy": "ranked",
@@ -423,21 +423,6 @@
           ]
         },
         {
-          "count": 3,
-          "orders": [
-            "o6",
-            "o1",
-            "o2"
-          ]
-        },
-        {
-          "count": 2,
-          "orders": [
-            "o6",
-            "o1"
-          ]
-        },
-        {
           "count": 1,
           "orders": [
             "o6"
@@ -525,21 +510,6 @@
           ]
         },
         {
-          "count": 3,
-          "orders": [
-            "o1",
-            "o2",
-            "o3"
-          ]
-        },
-        {
-          "count": 2,
-          "orders": [
-            "o1",
-            "o2"
-          ]
-        },
-        {
           "count": 1,
           "orders": [
             "o1"
@@ -624,21 +594,6 @@
             "o6",
             "o7",
             "o8"
-          ]
-        },
-        {
-          "count": 3,
-          "orders": [
-            "o1",
-            "o2",
-            "o3"
-          ]
-        },
-        {
-          "count": 2,
-          "orders": [
-            "o1",
-            "o2"
           ]
         },
         {

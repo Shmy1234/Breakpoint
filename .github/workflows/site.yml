@@ -1,0 +1,41 @@
+name: site
+
+on:
+  push:
+    branches: [main, redesign/site]
+    paths:
+      - "site/**"
+      - "cmd/**"
+      - "internal/**"
+  pull_request:
+    paths:
+      - "site/**"
+      - "cmd/**"
+      - "internal/**"
+
+jobs:
+  site-verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
+      - run: npm run generate:runs
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test
+      - run: npm run build
+        env:
+          DATABASE_URL: pglite://./.local-pg
+          BETTER_AUTH_SECRET: ci-build-secret-placeholder-32-chars-min
+          BETTER_AUTH_URL: http://127.0.0.1:3100

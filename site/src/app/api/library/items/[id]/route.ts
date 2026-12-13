@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getSessionContext } from "@/server/auth";
 import { getDb, schema } from "@/server/db";
+import { folderBelongsToWorkspace } from "@/server/library/validate";
 
 const patchItemSchema = z.object({
   name: z.string().trim().min(1).max(120).optional(),
@@ -26,6 +27,12 @@ export async function PATCH(
   const parsed = patchItemSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid update" }, { status: 400 });
+  }
+  if (parsed.data.folderId !== undefined) {
+    const validFolder = await folderBelongsToWorkspace(parsed.data.folderId, session.workspaceId);
+    if (!validFolder) {
+      return NextResponse.json({ error: "Destination folder not found in workspace" }, { status: 400 });
+    }
   }
   const db = await getDb();
   await db

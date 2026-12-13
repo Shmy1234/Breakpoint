@@ -37,6 +37,7 @@ interface AppShellProps {
     remaining: number;
     limit: number;
   };
+  turnstileSiteKey?: string;
 }
 
 const NAV_ITEMS = [
@@ -50,7 +51,7 @@ const NAV_ITEMS = [
   { href: "/app/settings", label: "Settings", icon: Settings }
 ];
 
-export function AppShell({ children, user, runs, usageSummary }: AppShellProps) {
+export function AppShell({ children, user, runs, usageSummary, turnstileSiteKey = "" }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
@@ -394,7 +395,13 @@ export function AppShell({ children, user, runs, usageSummary }: AppShellProps) 
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <AskPanel runs={runs} defaultRunId={activeRunId} compact />
+            <AskPanel
+              runs={runs}
+              defaultRunId={activeRunId}
+              compact
+              isGuest={user.isGuest}
+              turnstileSiteKey={turnstileSiteKey}
+            />
           </div>
         </div>
       )}

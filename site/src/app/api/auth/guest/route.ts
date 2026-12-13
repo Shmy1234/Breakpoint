@@ -1,5 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
+import { checkRateLimit } from "@/server/ai/copilot";
 import { createGuestSessionToken, GUEST_COOKIE_NAME } from "@/server/auth";
+
+function getClientIp(request: NextRequest): string {
+  const forwarded = request.headers.get("x-forwarded-for");
+  if (forwarded) {
+    return forwarded.split(",")[0].trim();
+  }
+  return request.headers.get("x-real-ip") || "127.0.0.1";
+}
 
 function safeNextPath(raw: string | null): string {
   if (!raw || !raw.startsWith("/app")) {
@@ -23,6 +32,10 @@ function resolveOrigin(request: NextRequest): string {
 }
 
 export async function GET(request: NextRequest) {
+  const allowed = await checkRateLimit(`guest-ip:${getClientIp(request)}`, 60);
+  if (!allowed) {
+    return NextResponse.json({ error: "Guest session rate limit exceeded." }, { status: 429 });
+  }
   const token = await createGuestSessionToken();
   const nextPath = safeNextPath(request.nextUrl.searchParams.get("next"));
   const response = NextResponse.redirect(new URL(nextPath, resolveOrigin(request)));
@@ -37,6 +50,10 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const allowed = await checkRateLimit(`guest-ip:${getClientIp(request)}`, 60);
+  if (!allowed) {
+    return NextResponse.json({ error: "Guest session rate limit exceeded." }, { status: 429 });
+  }
   const token = await createGuestSessionToken();
   let nextPath = "/app";
   try {

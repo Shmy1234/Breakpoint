@@ -120,26 +120,11 @@ async function runSeedGuestWorkspace(triggeredBy: string): Promise<number> {
     })
     .onConflictDoNothing();
 
-  await db.delete(schema.items).where(eq(schema.items.workspaceId, GUEST_WORKSPACE_ID));
-  await db.delete(schema.folders).where(eq(schema.folders.workspaceId, GUEST_WORKSPACE_ID));
-
   const rootFolders = [
     { id: "guest-folder-getting-started", parentId: null, name: "Getting started" },
     { id: "guest-folder-campaigns", parentId: null, name: "Ranked campaigns" },
     { id: "guest-folder-baselines", parentId: "guest-folder-campaigns", name: "Strategy baselines" }
   ];
-
-  for (const folder of rootFolders) {
-    await db
-      .insert(schema.folders)
-      .values({
-        id: folder.id,
-        workspaceId: GUEST_WORKSPACE_ID,
-        parentId: folder.parentId,
-        name: folder.name
-      })
-      .onConflictDoNothing();
-  }
 
   const runsList = loadAllRuns();
   const seededItems = [
@@ -193,26 +178,43 @@ async function runSeedGuestWorkspace(triggeredBy: string): Promise<number> {
     });
   }
 
-  for (const item of seededItems) {
-    await db
-      .insert(schema.items)
-      .values({
-        id: item.id,
-        workspaceId: GUEST_WORKSPACE_ID,
-        folderId: item.folderId,
-        runId: item.runId,
-        kind: item.kind,
-        name: item.name,
-        summary: item.summary,
-        starred: item.starred
-      })
-      .onConflictDoNothing();
-  }
+  await db.transaction(async (tx) => {
+    await tx.delete(schema.items).where(eq(schema.items.workspaceId, GUEST_WORKSPACE_ID));
+    await tx.delete(schema.folders).where(eq(schema.folders.workspaceId, GUEST_WORKSPACE_ID));
 
-  await db.insert(schema.guestResets).values({
-    id: crypto.randomUUID(),
-    triggeredBy,
-    itemsSeeded: seededItems.length
+    for (const folder of rootFolders) {
+      await tx
+        .insert(schema.folders)
+        .values({
+          id: folder.id,
+          workspaceId: GUEST_WORKSPACE_ID,
+          parentId: folder.parentId,
+          name: folder.name
+        })
+        .onConflictDoNothing();
+    }
+
+    for (const item of seededItems) {
+      await tx
+        .insert(schema.items)
+        .values({
+          id: item.id,
+          workspaceId: GUEST_WORKSPACE_ID,
+          folderId: item.folderId,
+          runId: item.runId,
+          kind: item.kind,
+          name: item.name,
+          summary: item.summary,
+          starred: item.starred
+        })
+        .onConflictDoNothing();
+    }
+
+    await tx.insert(schema.guestResets).values({
+      id: crypto.randomUUID(),
+      triggeredBy,
+      itemsSeeded: seededItems.length
+    });
   });
 
   return seededItems.length;
@@ -263,7 +265,7 @@ export async function ensureUserWorkspace(userId: string, userName: string): Pro
       starred: false
     },
     {
-      runId: "random-seed-1234-b20",
+      runId: "ranked-seed-99-b20",
       kind: "report",
       name: "Strategy baseline report",
       summary: "Compares ranked, random and exhaustive search over seeds 1 to 20.",

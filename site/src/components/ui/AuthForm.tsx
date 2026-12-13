@@ -8,6 +8,7 @@ import { BrandMark } from "@/components/brand/BrandMark";
 import { StormFrontScenery } from "@/components/scenery/StormFrontScenery";
 import { MotionButton } from "@/components/ui/MotionButton";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { TurnstileWidget } from "@/components/ui/TurnstileWidget";
 import { authClient } from "@/server/auth/client";
 
 interface AuthFormProps {
@@ -24,6 +25,7 @@ export function AuthForm({ mode, providers }: AuthFormProps) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -55,11 +57,16 @@ export function AuthForm({ mode, providers }: AuthFormProps) {
     setError(null);
     try {
       if (mode === "sign-up") {
-        const res = await authClient.signUp.email({
-          name: name.trim() || "Engineer",
-          email: email.trim(),
-          password
-        });
+        const res = await authClient.signUp.email(
+          {
+            name: name.trim() || "Engineer",
+            email: email.trim(),
+            password
+          },
+          turnstileToken
+            ? { headers: { "x-turnstile-token": turnstileToken } }
+            : undefined
+        );
         if (res.error) {
           setError(res.error.message || "Unable to create account.");
           return;
@@ -225,6 +232,13 @@ export function AuthForm({ mode, providers }: AuthFormProps) {
                 }}
               />
             </div>
+
+            {mode === "sign-up" && providers.turnstileSiteKey && (
+              <TurnstileWidget
+                siteKey={providers.turnstileSiteKey}
+                onToken={setTurnstileToken}
+              />
+            )}
 
             {error && (
               <div

@@ -26,6 +26,7 @@ export default async function SignedInShellLayout({
       user={session.user}
       runs={runs}
       usageSummary={{ remaining: usage.remaining, limit: usage.limit }}
+      turnstileSiteKey={process.env.TURNSTILE_SITE_KEY || ""}
     >
       {children}
     </AppShell>
