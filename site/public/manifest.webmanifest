@@ -1,0 +1,21 @@
+{
+  "name": "Breakpoint",
+  "short_name": "Breakpoint",
+  "description": "Make reliability failures small enough to explain.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#111C26",
+  "theme_color": "#111C26",
+  "icons": [
+    {
+      "src": "/brand/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/brand/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

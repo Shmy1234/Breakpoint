@@ -1,0 +1,74 @@
+[
+  {
+    "id": "ranked-seed-1234-b20",
+    "title": "Ranked discovery - seed 1234",
+    "seed": 1234,
+    "strategy": "ranked",
+    "budget": 20,
+    "orderCount": 8,
+    "experimentsRun": 20,
+    "firstFailureIndex": 1,
+    "distinctFailures": 3,
+    "kind": "simulated"
+  },
+  {
+    "id": "ranked-seed-1-b20",
+    "title": "Ranked discovery - seed 1",
+    "seed": 1,
+    "strategy": "ranked",
+    "budget": 20,
+    "orderCount": 8,
+    "experimentsRun": 20,
+    "firstFailureIndex": 1,
+    "distinctFailures": 3,
+    "kind": "simulated"
+  },
+  {
+    "id": "ranked-seed-7-b20",
+    "title": "Ranked discovery - seed 7",
+    "seed": 7,
+    "strategy": "ranked",
+    "budget": 20,
+    "orderCount": 8,
+    "experimentsRun": 20,
+    "firstFailureIndex": 1,
+    "distinctFailures": 3,
+    "kind": "simulated"
+  },
+  {
+    "id": "ranked-seed-42-b20",
+    "title": "Ranked discovery - seed 42",
+    "seed": 42,
+    "strategy": "ranked",
+    "budget": 20,
+    "orderCount": 8,
+    "experimentsRun": 20,
+    "firstFailureIndex": 1,
+    "distinctFailures": 3,
+    "kind": "simulated"
+  },
+  {
+    "id": "ranked-seed-99-b20",
+    "title": "Ranked discovery - seed 99",
+    "seed": 99,
+    "strategy": "ranked",
+    "budget": 20,
+    "orderCount": 8,
+    "experimentsRun": 20,
+    "firstFailureIndex": 1,
+    "distinctFailures": 3,
+    "kind": "simulated"
+  },
+  {
+    "id": "ranked-seed-2048-b20",
+    "title": "Ranked discovery - seed 2048",
+    "seed": 2048,
+    "strategy": "ranked",
+    "budget": 20,
+    "orderCount": 8,
+    "experimentsRun": 20,
+    "firstFailureIndex": 1,
+    "distinctFailures": 3,
+    "kind": "simulated"
+  }
+]
