@@ -69,7 +69,7 @@ export default async function DashboardPage() {
         <div className="bp-surface rounded-lg p-4 flex flex-col gap-1">
           <span className="text-xs bp-muted">Seeded Go runs</span>
           <span className="text-2xl font-semibold font-mono">{runs.length}</span>
-          <span className="text-xs bp-muted">Ranked, random and exhaustive</span>
+          <span className="text-xs bp-muted">Ranked campaigns by seed</span>
         </div>
         <div className="bp-surface rounded-lg p-4 flex flex-col gap-1">
           <span className="text-xs bp-muted">Simulated experiments</span>
