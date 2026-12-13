@@ -79,8 +79,8 @@ export default async function DashboardPage() {
         <div className="bp-surface rounded-lg p-4 flex flex-col gap-1">
           <span className="text-xs bp-muted">Minimal reproduction size</span>
           <span className="text-2xl font-semibold font-mono">
-            {featured?.failures[0]?.originalOrders.length ?? "?"} -&gt;{" "}
-            {featured?.failures[0]?.minimalOrders.length ?? "?"}
+            {featured?.failures[0]?.originalOrders.length ?? "N/A"} -&gt;{" "}
+            {featured?.failures[0]?.minimalOrders.length ?? "N/A"}
           </span>
           <span className="text-xs bp-muted">Orders per replay-verified failure</span>
         </div>

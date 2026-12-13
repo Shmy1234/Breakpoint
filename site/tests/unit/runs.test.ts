@@ -24,6 +24,21 @@ describe("seeded Go engine run library", () => {
     }
   });
 
+  it("matches the published library totals and comparison results", () => {
+    const runs = listRunSummaries();
+    expect(runs).toHaveLength(6);
+    expect(runs.reduce((total, run) => total + run.experimentsRun, 0)).toBe(120);
+    const run = loadRunById("ranked-seed-1234-b20");
+    expect(run?.comparisonBudget).toBe(5);
+    expect(run?.comparison.map(row => [
+      row.Strategy, row.Found, row.Seeds, row.MeanToFirst.toFixed(2)
+    ])).toEqual(expect.arrayContaining([
+      ["ranked", 20, 20, "1.00"],
+      ["random", 19, 20, "2.21"],
+      ["exhaustive", 20, 20, "3.00"]
+    ]));
+  });
+
   it("rejects invalid run identifiers", () => {
     expect(loadRunById("../package")).toBeNull();
     expect(loadRunById("nonexistent-run")).toBeNull();

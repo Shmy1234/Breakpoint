@@ -32,7 +32,7 @@ export default async function ReportDetailPage({
       <section className="bp-surface rounded-lg p-5 flex flex-col gap-3">
         <h2 className="text-lg font-semibold m-0">Campaign results</h2>
         <p className="text-sm m-0">
-          Seed {run.seed} ? {run.strategy} ? {run.distinctFailures} distinct invariant failures
+          Seed {run.seed} &middot; {run.strategy} &middot; {run.distinctFailures} distinct invariant failures
           across {run.experimentsRun} experiments.
           {run.firstFailureIndex != null && ` First failure at experiment ${run.firstFailureIndex}.`}
         </p>
