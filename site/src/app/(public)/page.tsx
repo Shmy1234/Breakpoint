@@ -34,6 +34,7 @@ export default function HomePage() {
       demoHref: `/api/auth/guest?next=/app/reports/${seedRun?.id || "ranked-seed-1234-b20"}`,
       steps: seedRun.comparison.map(row => `${row.Strategy} ${row.Found}/${row.Seeds}`)
     }] : [])
+  ];
 
   return (
     <div>
