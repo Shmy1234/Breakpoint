@@ -36,6 +36,7 @@ export default async function DashboardPage() {
         .orderBy(desc(schema.items.lastOpenedAt))
     : [];
 
+  const ranked = featured?.comparison.find(row => row.Strategy === "ranked");
   const totalFailures = runs.reduce((acc, r) => acc + r.distinctFailures, 0);
   const totalExperiments = runs.reduce((acc, r) => acc + r.experimentsRun, 0);
 
@@ -45,7 +46,7 @@ export default async function DashboardPage() {
         <div>
           <h1 className="text-2xl sm:text-3xl font-semibold m-0">Workspace dashboard</h1>
           <p className="text-sm bp-muted mt-1 mb-0">
-            Pre-computed runs from the Breakpoint Go engine on the simulated checkout fixture.
+            Simulated checkout. {ranked && `Ranked discovery found failures in ${ranked.Found}/${ranked.Seeds} seeds, averaging ${ranked.MeanToFirst.toFixed(2)} experiments to the first failure.`}
           </p>
         </div>
         <MotionButton
@@ -73,13 +74,13 @@ export default async function DashboardPage() {
         <div className="bp-surface rounded-lg p-4 flex flex-col gap-1">
           <span className="text-xs bp-muted">Simulated experiments</span>
           <span className="text-2xl font-semibold font-mono">{totalExperiments}</span>
-          <span className="text-xs bp-muted">Across {totalFailures} recorded violations</span>
+          <span className="text-xs bp-muted">{totalFailures} invariant failures counted across runs</span>
         </div>
         <div className="bp-surface rounded-lg p-4 flex flex-col gap-1">
           <span className="text-xs bp-muted">Minimal reproduction size</span>
           <span className="text-2xl font-semibold font-mono">
-            {featured?.failures[0]?.originalOrders.length ?? 8} -&gt;{" "}
-            {featured?.failures[0]?.minimalOrders.length ?? 1}
+            {featured?.failures[0]?.originalOrders.length ?? "?"} -&gt;{" "}
+            {featured?.failures[0]?.minimalOrders.length ?? "?"}
           </span>
           <span className="text-xs bp-muted">Orders per replay-verified failure</span>
         </div>

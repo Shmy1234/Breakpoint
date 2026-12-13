@@ -23,18 +23,17 @@ export default function HomePage() {
       demoHref: `/api/auth/guest?next=/app/scenarios/${seedRun?.id || "ranked-seed-1234-b20"}`,
       steps: failure.reductionSteps.map((s) => `${s.count} orders`)
     })),
-    {
+    ...(seedRun && rankedStats && randomStats ? [{
       id: "strategy-comparison",
       title: "Ranked vs random strategy baseline",
       edge: "orders > inventory",
-      faultKind: "20-seed comparison",
-      outcome: `Across 20 simulated seeds at budget ${seedRun?.comparisonBudget ?? 5}, ranked discovery found failures in ${rankedStats?.Found ?? 20}/${rankedStats?.Seeds ?? 20} seeds (mean ${(rankedStats?.MeanToFirst ?? 1).toFixed(2)} experiments to first) vs ${randomStats?.Found ?? 19}/${randomStats?.Seeds ?? 20} for random (mean ${(randomStats?.MeanToFirst ?? 2.21).toFixed(2)}).`,
-      metric: `${seedRun?.distinctFailures ?? 3} distinct invariants in ${seedRun?.experimentsRun ?? 20} experiments (seed ${seedRun?.seed ?? 1234})`,
-      command: "go run ./cmd/breakpoint compare -repeats 20 -budget 5",
+      faultKind: "Seed comparison",
+      outcome: `Across ${rankedStats.Seeds} simulated seeds at budget ${seedRun.comparisonBudget}, ranked discovery found failures in ${rankedStats.Found}/${rankedStats.Seeds} seeds (mean ${(rankedStats.MeanToFirst).toFixed(2)} experiments to first) vs ${randomStats.Found}/${randomStats.Seeds} for random (mean ${(randomStats.MeanToFirst).toFixed(2)}).`,
+      metric: `${seedRun.distinctFailures} distinct invariants in ${seedRun.experimentsRun} experiments (seed ${seedRun.seed})`,
+      command: `go run ./cmd/breakpoint compare -repeats ${rankedStats.Seeds} -budget ${seedRun.comparisonBudget}`,
       demoHref: `/api/auth/guest?next=/app/reports/${seedRun?.id || "ranked-seed-1234-b20"}`,
-      steps: ["ranked 20/20", "random 19/20", "exhaustive 20/20"]
-    }
-  ];
+      steps: seedRun.comparison.map(row => `${row.Strategy} ${row.Found}/${row.Seeds}`)
+    }] : [])
 
   return (
     <div>
@@ -52,6 +51,13 @@ export default function HomePage() {
               Breakpoint inspects simulated checkout spans, injects isolated faults on mutating edges,
               reduces failing workloads from 8 orders to 1 order, and verifies replay before reporting.
             </p>
+            {rankedStats && randomStats && (
+              <p className="text-sm font-medium m-0">
+                On simulated checkout, ranked discovery found a failure in {rankedStats.Found}/{rankedStats.Seeds} seeds.
+                The first failure took {rankedStats.MeanToFirst.toFixed(2)} experiments on average
+                versus {randomStats.MeanToFirst.toFixed(2)} for random search among successful runs.
+              </p>
+            )}
             <div className="pt-2 flex flex-wrap items-center gap-4">
               <MotionButton
                 href="/api/auth/guest?next=/app"

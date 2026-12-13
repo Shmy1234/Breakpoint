@@ -13,6 +13,8 @@ All reliability results are **simulated**, using the bundled checkout fixture wi
 
 | Evidence | Result | Provenance and reproduction |
 | --- | --- | --- |
+| Seeded library | 6 runs, 120 experiments across three strategies | [Run index](site/data/runs/index.json) |
+| Five experiments per seed | Ranked found failures in 20/20 seeds vs 19/20 for random. Mean experiments to first failure among successful runs were 1.00 and 2.21 respectively. | [Comparison data](site/data/runs/ranked-seed-1234-b20.json) |
 | Ranked campaign, seed 1234 | 3 distinct invariant failures in 20 experiments; first failing experiment 1 of 20 | Simulated, replay-verified; `sh scripts/results.sh` |
 | Minimized reproductions | Every case: 8 orders to 1 order with 1 fault | Simulated, replay-verified; `sh scripts/results.sh` |
 | Reduction replay for stock failure | 8, 3, 2, 1 orders; retained `orders > inventory` latency fault | Simulated recorded reductions; `go run ./cmd/breakpoint demo` |
