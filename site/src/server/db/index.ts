@@ -1,6 +1,4 @@
 import { PGlite } from "@electric-sql/pglite";
-import { neon } from "@neondatabase/serverless";
-import { drizzle as drizzleNeon } from "drizzle-orm/neon-http";
 import { drizzle as drizzlePglite } from "drizzle-orm/pglite";
 import { drizzle as drizzlePostgres } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
@@ -148,8 +146,8 @@ function createConnection(): { db: AppDb; ready: Promise<void> } {
     return { db, ready };
   }
   if (url.includes("neon.tech")) {
-    const sql = neon(url);
-    const db = drizzleNeon(sql, { schema }) as unknown as AppDb;
+    const sql = postgres(url, { prepare: false, max: 3, idle_timeout: 5 });
+    const db = drizzlePostgres(sql, { schema }) as unknown as AppDb;
     return { db, ready: Promise.resolve() };
   }
   const pgClient = postgres(url, { prepare: false });
