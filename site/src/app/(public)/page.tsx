@@ -8,6 +8,7 @@ import { loadRunById } from "@/server/runs/loader";
 export default function HomePage() {
   const seedRun = loadRunById("ranked-seed-1234-b20");
   const failures = seedRun?.failures ?? [];
+  const example = failures[0];
   const rankedStats = seedRun?.comparison.find((c) => c.Strategy === "ranked");
   const randomStats = seedRun?.comparison.find((c) => c.Strategy === "random");
 
@@ -40,13 +41,13 @@ export default function HomePage() {
     <div>
       <section className="relative border-b bp-divider overflow-hidden">
         <StormFrontScenery className="absolute inset-0 w-full h-full" />
-        <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-20 sm:py-28">
+        <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-20 grid lg:grid-cols-[1.55fr_1fr] items-center gap-10">
           <div className="max-w-2xl flex flex-col gap-5">
             <p className="text-sm font-medium m-0" style={{ color: "var(--bp-accent)" }}>
               Make reliability failures small enough to explain.
             </p>
             <h1 className="text-3xl sm:text-5xl font-semibold leading-tight m-0">
-              Rank trace-derived fault experiments and minimize every failure to one replay.
+              Trace a checkout failure down to one replay.
             </h1>
             <p className="text-base leading-relaxed bp-muted m-0">
               Breakpoint inspects simulated checkout spans, injects isolated faults on mutating edges,
@@ -71,6 +72,26 @@ export default function HomePage() {
               </span>
             </div>
           </div>
+          {example && (
+            <figure className="bp-trace bp-surface rounded-2xl p-6 m-0 font-mono text-sm">
+              <figcaption className="flex justify-between bp-muted text-xs uppercase tracking-widest">
+                <span>Fault reduction</span><span>Seed {seedRun?.seed}</span>
+              </figcaption>
+              <div className="text-lg font-semibold mt-6">{example.trigger.Caller} &rarr; {example.trigger.Callee}</div>
+              <div className="text-xs mb-6" style={{ color: "var(--bp-danger)" }}>{example.trigger.Kind}</div>
+              {example.reductionSteps.map((step, index) => (
+                <div key={index} className="flex gap-3 items-center my-3">
+                  <span className="w-20">{step.count} {step.count === 1 ? "order" : "orders"}</span>
+                  <div className="grid grid-cols-8 gap-1 flex-1" aria-hidden>
+                    {example.originalOrders.map((order, i) => (
+                      <i key={order.ID} className={i < step.count ? "active" : ""} style={{ animationDelay: (index * 180 + i * 35) + "ms" }} />
+                    ))}
+                  </div>
+                </div>
+              ))}
+              <div className="mt-6 border-t bp-divider pt-4 text-xs" style={{ color: "var(--bp-ok)" }}>Replay verified &middot; {example.invariant}</div>
+            </figure>
+          )}
         </div>
       </section>
 

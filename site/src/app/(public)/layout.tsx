@@ -24,14 +24,14 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
         }}
       >
         <div className="max-w-6xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
-          <Link href="/" className="inline-flex items-center">
+          <Link href="/" aria-label="Breakpoint" className="inline-flex items-center max-sm:[\&_span_span]:hidden">
             <BrandMark size={28} />
           </Link>
           <nav aria-label="Primary" className="flex items-center gap-2 sm:gap-3">
             <ThemeToggle />
             <Link
               href="/sign-in"
-              className="inline-flex items-center min-h-11 px-3 text-sm font-medium rounded-md hover:underline"
+              className="inline-flex items-center min-h-11 sm:px-3 whitespace-nowrap text-sm font-medium rounded-md hover:underline"
             >
               Sign in
             </Link>

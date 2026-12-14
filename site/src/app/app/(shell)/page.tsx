@@ -1,3 +1,4 @@
+import { Count } from "@/components/ui/Count";
 import React from "react";
 import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
@@ -63,17 +64,17 @@ export default async function DashboardPage() {
       >
         <div className="bp-surface rounded-lg p-4 flex flex-col gap-1">
           <span className="text-xs bp-muted">Saved library items</span>
-          <span className="text-2xl font-semibold font-mono">{savedItems.length}</span>
+          <span className="text-2xl font-semibold font-mono"><Count value={savedItems.length} /></span>
           <span className="text-xs bp-muted">In your current workspace</span>
         </div>
         <div className="bp-surface rounded-lg p-4 flex flex-col gap-1">
           <span className="text-xs bp-muted">Seeded Go runs</span>
-          <span className="text-2xl font-semibold font-mono">{runs.length}</span>
+          <span className="text-2xl font-semibold font-mono"><Count value={runs.length} /></span>
           <span className="text-xs bp-muted">Ranked campaigns by seed</span>
         </div>
         <div className="bp-surface rounded-lg p-4 flex flex-col gap-1">
           <span className="text-xs bp-muted">Simulated experiments</span>
-          <span className="text-2xl font-semibold font-mono">{totalExperiments}</span>
+          <span className="text-2xl font-semibold font-mono"><Count value={totalExperiments} /></span>
           <span className="text-xs bp-muted">{totalFailures} invariant failures counted across runs</span>
         </div>
         <div className="bp-surface rounded-lg p-4 flex flex-col gap-1">
