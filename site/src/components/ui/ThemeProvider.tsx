@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useSyncExternalStore } from "react";
 
 export type ThemeMode = "system" | "light" | "dark";
 
@@ -33,9 +33,21 @@ function readStoredMode(): ThemeMode {
   return saved === "light" || saved === "dark" || saved === "system" ? saved : "system";
 }
 
+function subscribeTheme(update: () => void) {
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  media.addEventListener("change", update);
+  window.addEventListener("storage", update);
+  window.addEventListener("bp-theme-change", update);
+  return () => {
+    media.removeEventListener("change", update);
+    window.removeEventListener("storage", update);
+    window.removeEventListener("bp-theme-change", update);
+  };
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [mode, setModeState] = useState<ThemeMode>(readStoredMode);
-  const [systemTheme, setSystemTheme] = useState<"light" | "dark">(readSystemTheme);
+  const mode = useSyncExternalStore<ThemeMode>(subscribeTheme, readStoredMode, () => "system");
+  const systemTheme = useSyncExternalStore<"light" | "dark">(subscribeTheme, readSystemTheme, () => "dark");
   const resolved: "light" | "dark" = mode === "system" ? systemTheme : mode;
 
   useEffect(() => {
@@ -47,23 +59,14 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, [mode]);
 
   useEffect(() => {
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const onMediaChange = (event: MediaQueryListEvent) => {
-      setSystemTheme(event.matches ? "dark" : "light");
-    };
-    media.addEventListener("change", onMediaChange);
-    return () => media.removeEventListener("change", onMediaChange);
-  }, []);
-
-  useEffect(() => {
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
   }, []);
 
   const setMode = (next: ThemeMode) => {
-    setModeState(next);
     window.localStorage.setItem("bp-theme", next);
+    window.dispatchEvent(new Event("bp-theme-change"));
   };
 
   const toggle = () => {

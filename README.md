@@ -69,6 +69,34 @@ The core uses only the Go standard library. Simulation state and virtual time be
 | [internal/campaign](internal/campaign), [internal/minimize](internal/minimize) | Search, strategy comparison, reduction and replay verification |
 | [internal/report](internal/report) | Self-contained HTML, replay controls and evidence presentation |
 
+## Web Workspace
+
+The `site/` folder is a Next.js workspace over the same seeded Go engine runs: a guest demo, a personal library, fault discovery, incident timeline, scenarios, reports and an incident copilot.
+
+![Breakpoint homepage with the seeded fault reduction figure](docs/images/site-home-dark.png)
+
+![Breakpoint workspace dashboard in light mode](docs/images/site-dashboard-light.png)
+
+**Look and motion.** The hero pairs the storm-front scenery with a fault reduction figure built from the seed 1234 run, where the failing workload shrinks from 8 orders to 1 and a scan sweep passes over the trace. Dashboard metrics count up from real run data, cards enter with a short stagger, the dependency graph draws its edges in, scenario panels reveal on scroll, and surfaces carry a soft accent gradient, glass blur and a fine grain layer. Every animation is disabled under `prefers-reduced-motion`.
+
+```sh
+cd site
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+With no `DATABASE_URL` the site uses an embedded PGlite database under `site/.local-pg`. Checks: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, and `npm run test:e2e` for Playwright.
+
+<details>
+<summary>Dark homepage and light dashboard variants</summary>
+
+![Breakpoint homepage in light mode](docs/images/site-home-light.png)
+
+![Breakpoint workspace dashboard in dark mode](docs/images/site-dashboard-dark.png)
+
+</details>
+
 ## 60-Second Interactive Demo
 
 Requires Go 1.23+. From the repository root:
