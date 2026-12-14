@@ -1,12 +1,12 @@
 # Breakpoint progress
 
-## Current state, 13 December 2026
+## Current state, 14 December 2026
 
-- Built the Next.js 16 App Router site in `site/` on branch `redesign/site` (draft PR #14), replacing the static report with Better Auth, a Drive-like run library, Fault discovery, Incident timeline, Scenarios, Reports, the Breakpoint Incident Copilot, PWA support, and rain/storm-front scenery.
-- Generated 6 engine-native runs in `site/data/runs/` directly from `go run ./cmd/breakpoint demo` and added Drizzle + Postgres seeding (`site/scripts/seed-runs.ts`) plus `.github/workflows/site.yml`.
-- Addressed all 7 Sol 6.1 review findings: atomic conditional upserts for AI and IP rate limits, engine-native run evidence, Turnstile client+server wiring, cross-workspace and folder-cycle validation, fail-closed transactional guest reset, auth rate limiting, and expanded E2E/axe coverage.
-- Local gate passed: `./verify --fast`, `guard.py docs hygiene diff commits`, `site/` lint, TypeScript strict, 10 Vitest unit tests, 3 Playwright E2E + axe suites on production build (0 serious violations), and Lighthouse on `/` (performance 100, accessibility 100).
+- The Next.js 16 site in `site/` is on `main` (PR #14). Branch `design/motion-pass` holds the phase 3 review and motion pass.
+- Fixed: the guest reset transaction now runs on transaction-capable postgres-js connections on Neon, and theme state hydrates from stable server snapshots, which removes React hydration error #418 on the dashboard.
+- Added: a fault reduction hero figure from the seed 1234 run with a scan sweep, metric count-ups, staggered card entrances, dependency graph edges drawing in, scroll reveal of scenarios, accent gradients, glass and grain. All motion respects `prefers-reduced-motion`.
+- Local gate on 14 December 2026: site lint, typecheck, 11 Vitest tests and production build pass. A Playwright crawl of every app route in dark and light at 1440 and 390 px shows no console errors and no horizontal overflow. Go steps of `./verify` need CI because Go is not installed locally.
 
 ## Next
 
-- Await owner batch review of hero copy and screenshots (`site/docs/screenshots/`), add the `protected-change` label, and supply production Neon/OpenAI/OAuth secrets at deploy time.
+- Supply production Neon/OpenAI/OAuth secrets at deploy time.
