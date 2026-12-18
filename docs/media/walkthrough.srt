@@ -1,0 +1,79 @@
+1
+00:00:00,000 --> 00:00:08,000
+I built Breakpoint, a debugging tool with a Go
+engine that injects faults into a checkout.
+
+2
+00:00:08,000 --> 00:00:16,000
+A bug is easier to fix when another developer
+can reproduce it with one small test.
+
+3
+00:00:16,000 --> 00:00:24,000
+Here’s the incident timeline for the rule
+that stock must never go negative.
+
+4
+00:00:24,000 --> 00:00:32,000
+Here are the original eight orders that
+together produced this inventory failure.
+
+5
+00:00:32,000 --> 00:00:40,000
+Watch the reduction. Only one order remains,
+highlighted, along with the delayed call.
+
+6
+00:00:40,000 --> 00:00:48,000
+I filter the campaign to violations.
+The inventory call shows up in the trace.
+
+7
+00:00:48,000 --> 00:00:56,000
+The delayed inventory call is
+the edge that lets stock go negative.
+
+8
+00:00:56,000 --> 00:01:04,000
+Breakpoint removes groups of inputs
+and replays what is left with the same seed.
+
+9
+00:01:04,000 --> 00:01:12,000
+This Go call minimizes the scenario while
+checking that the same rule still breaks.
+
+10
+00:01:12,000 --> 00:01:20,000
+If a reduction causes a different error, it
+doesn't count. The fault stays in place.
+
+11
+00:01:20,000 --> 00:01:28,000
+I can copy this replay command to share
+the one remaining order and the delayed call.
+
+12
+00:01:28,000 --> 00:01:36,000
+Now the reports page, comparing ranked
+fault selection with random selection.
+
+13
+00:01:36,000 --> 00:01:44,000
+With a budget of five experiments per seed,
+ranked search found failures on all 20 seeds.
+
+14
+00:01:44,000 --> 00:01:52,000
+Random selection found a failure in 19 of 20
+runs under the same five-experiment budget.
+
+15
+00:01:52,000 --> 00:02:00,000
+Among successful runs, ranked needed 1.00
+experiment on average, random needed 2.21.
+
+16
+00:02:00,000 --> 00:02:08,000
+The faults were planted, and my ranking
+used hints specific to this checkout.
