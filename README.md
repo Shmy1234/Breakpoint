@@ -7,6 +7,12 @@ Built by [Sahil Regonda](https://github.com/Shmy1234) | Go 1.23+ | Standard libr
 
 ![Breakpoint report with the incident chronology, the checkout dependency graph and the implicated orders to inventory edge highlighted](docs/images/report-desktop-dark.png)
 
+## In short
+
+*Automated distributed systems debugging.* I built Breakpoint, a debugging tool with a Go engine that introduces failures into a checkout system and generates reproducible test cases. It reduced an eight-order failure to a single order and a delayed service call. In twenty simulated runs, my fault-ranking approach found a failure every time and needed about half as many experiments on average as random selection among successful runs.
+
+**Walkthrough video:** [watch the 2-minute captioned demo](docs/media/walkthrough.mp4). It has no voiceover; captions are burned in, and an [SRT copy](docs/media/walkthrough.srt) is alongside.
+
 ## Headline Performance & Verification Metrics
 
 All reliability results are **simulated**, using the bundled checkout fixture with deliberately planted bugs. Ranking uses fixture-specific hints; these results do not establish an advantage on real services.
