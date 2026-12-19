@@ -1,79 +1,103 @@
 1
-00:00:00,000 --> 00:00:08,000
-I built Breakpoint, a debugging tool with a Go
-engine that injects faults into a checkout.
+00:00:00,000 --> 00:00:02,920
+Some bugs fit in a notebook.
 
 2
-00:00:08,000 --> 00:00:16,000
-A bug is easier to fix when another developer
-can reproduce it with one small test.
+00:00:02,920 --> 00:00:07,760
+Mine needed a checkout, eight orders and a delayed call.
 
 3
-00:00:16,000 --> 00:00:24,000
-Here’s the incident timeline for the rule
-that stock must never go negative.
+00:00:07,760 --> 00:00:13,960
+I built a Go tool that turns a failing
+run into a small reproducible test.
 
 4
-00:00:24,000 --> 00:00:32,000
-Here are the original eight orders that
-together produced this inventory failure.
+00:00:13,960 --> 00:00:20,480
+This checkout is simulated. I can inject
+faults without touching a real order.
 
 5
-00:00:32,000 --> 00:00:40,000
-Watch the reduction. Only one order remains,
-highlighted, along with the delayed call.
+00:00:20,480 --> 00:00:24,000
+I start with a trace of who calls whom.
 
 6
-00:00:40,000 --> 00:00:48,000
-I filter the campaign to violations.
-The inventory call shows up in the trace.
+00:00:24,000 --> 00:00:27,920
+The orders service has to wait on inventory.
 
 7
-00:00:48,000 --> 00:00:56,000
-The delayed inventory call is
-the edge that lets stock go negative.
+00:00:27,920 --> 00:00:34,040
+I delay that call, replay the workload
+and check the stock count.
 
 8
-00:00:56,000 --> 00:01:04,000
-Breakpoint removes groups of inputs
-and replays what is left with the same seed.
+00:00:34,040 --> 00:00:39,480
+Filtering to violations exposes
+a failure on the inventory path.
 
 9
-00:01:04,000 --> 00:01:12,000
-This Go call minimizes the scenario while
-checking that the same rule still breaks.
+00:00:39,480 --> 00:00:44,560
+Here's the rule that broke. Stock should never go negative.
 
 10
-00:01:12,000 --> 00:01:20,000
-If a reduction causes a different error, it
-doesn't count. The fault stays in place.
+00:00:44,560 --> 00:00:50,520
+The original test had eight orders.
+I don't yet know which ones matter.
 
 11
-00:01:20,000 --> 00:01:28,000
-I can copy this replay command to share
-the one remaining order and the delayed call.
+00:00:50,520 --> 00:00:54,440
+So I remove a group of inputs and try again.
 
 12
-00:01:28,000 --> 00:01:36,000
-Now the reports page, comparing ranked
-fault selection with random selection.
+00:00:54,440 --> 00:01:01,400
+This is delta debugging. It keeps testing
+smaller versions of the same case.
 
 13
-00:01:36,000 --> 00:01:44,000
-With a budget of five experiments per seed,
-ranked search found failures on all 20 seeds.
+00:01:01,400 --> 00:01:06,040
+I reuse the seed to keep the run reproducible.
 
 14
-00:01:44,000 --> 00:01:52,000
-Random selection found a failure in 19 of 20
-runs under the same five-experiment budget.
+00:01:06,040 --> 00:01:12,760
+If checkout crashes for a different
+reason, that reduction doesn't count.
 
 15
-00:01:52,000 --> 00:02:00,000
-Among successful runs, ranked needed 1.00
-experiment on average, random needed 2.21.
+00:01:12,760 --> 00:01:15,680
+One order survives. It's o3.
 
 16
-00:02:00,000 --> 00:02:08,000
-The faults were planted, and my ranking
-used hints specific to this checkout.
+00:01:15,680 --> 00:01:21,520
+The replay command records that
+order and the delayed inventory call.
+
+17
+00:01:21,520 --> 00:01:25,960
+That's a bug report I can hand to another engineer.
+
+18
+00:01:25,960 --> 00:01:29,560
+I also tested which faults to try first.
+
+19
+00:01:29,560 --> 00:01:35,160
+I compared random selection
+with a ranking tuned to this checkout.
+
+20
+00:01:35,160 --> 00:01:40,120
+Both approaches found most failures within budget.
+
+21
+00:01:40,120 --> 00:01:46,600
+Ranked search took less than half as
+many attempts on successful runs.
+
+22
+00:01:46,600 --> 00:01:53,320
+A different service graph might change
+the ranking. The faults here were planted.
+
+23
+00:01:53,320 --> 00:02:00,000
+For this case, I can reproduce the failure
+without replaying the whole checkout.
