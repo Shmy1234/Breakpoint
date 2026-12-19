@@ -11,7 +11,7 @@ Built by [Sahil Regonda](https://github.com/Shmy1234) | Go 1.23+ | Standard libr
 
 *Automated distributed systems debugging.* I built Breakpoint, a debugging tool with a Go engine that introduces failures into a checkout system and generates reproducible test cases. It reduced an eight-order failure to a single order and a delayed service call. In twenty simulated runs, my fault-ranking approach found a failure every time and needed about half as many experiments on average as random selection among successful runs.
 
-**Walkthrough video:** [watch the 2-minute captioned demo](docs/media/walkthrough.mp4). It has no voiceover; captions are burned in, and an [SRT copy](docs/media/walkthrough.srt) is alongside.
+**Walkthrough video:** [watch the two-minute demo](docs/media/walkthrough.mp4). It walks through the real app, the key code and the measured results, with music, sound effects and burned-in captions. An [SRT copy](docs/media/walkthrough.srt) and the [image credits](docs/media/walkthrough-credits.md) are alongside.
 
 ## Headline Performance & Verification Metrics
 
