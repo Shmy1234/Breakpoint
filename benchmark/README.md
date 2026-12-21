@@ -80,3 +80,29 @@ duplicate effects after retries, concurrent orders or recovery elsewhere
 in the full application. Repeating a small, fully enumerated catalogue
 varies order and timing, with no additional fault coverage. These data
 cannot support a general reliability or ranking claim.
+
+## Evidence recheck for issue #18
+
+The checker pins the ten random vectors from the frozen Go scheduler
+with counts [1, 2, 1]. It derives the stable ranking from each vector
+and checks the exact seed and policy order. Each rounded attempt can
+overstate its duration by at most half a millisecond. The checker sums
+those lower bounds, allowing for rounding at the start and end of the
+remaining interval after discovery. Search overhead can add time.
+Replay and removal durations stay separate from the search clock.
+
+The proxy now matches a unique metadata value to each outstanding call.
+Only the first selected invocation can confirm injection. A delayed
+reply counts only after a successful backend response, and a deadline
+on a later call is invalid even when both calls invoke Convert. A missed
+injection cannot establish a discovery. Controls still abort the run
+on any departure from the healthy checkout.
+
+On 21 December 2026 the pinned loopback rerun passed the initial checkout
+and all 60 controls. Each policy again recorded 30 timeouts, 30 unavailable
+responses, zero invalid attempts and zero violations. Search totals were
+5059 ms ranked, 5057 ms random and 5052 ms systematic, respectively 1,
+19 and 38 ms shorter than the published run. These are elapsed times
+that include local RPC and scheduling overhead. All 30 blocks remained
+censored, with no follow-ups and no evidence of a discovery advantage.
+The original measured.json and protocol are unchanged.

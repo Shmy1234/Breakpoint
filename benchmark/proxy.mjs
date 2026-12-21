@@ -35,15 +35,21 @@ function client(Type, target, cleanup) {
   return rpc
 }
 
-function forward(state, route, call, reply) {
+function forward(pending, route, call, reply) {
   const { method, backend } = route
+  const key = call.metadata.get('invocation')[0]
+  const entry = pending.get(key)
+  if (!entry || entry.invocation.method !== method) return reply({ code: grpc.status.CANCELLED })
+  pending.delete(key)
+  const { state, invocation } = entry
   state.calls.push(method)
-  const hit = !state.hit && state.target === method
-  if (hit) state.hit = true
-  if (hit && !state.delay) return reply({ code: grpc.status.UNAVAILABLE, details: 'injected' })
+  if (invocation.fault === 'unavailable') {
+    invocation.injected = 'unavailable'
+    return reply({ code: grpc.status.UNAVAILABLE, details: 'injected' })
+  }
   backend[method](call.request, { deadline: Date.now() + 1000 }, (error, data) => {
-    if (error || !hit) return reply(error, data)
-    state.delayed = true
+    if (error || invocation.fault !== 'timeout') return reply(error, data)
+    invocation.injected = 'timeout'
     const timer = setTimeout(() => reply(null, data), 250)
     call.once('cancelled', () => clearTimeout(timer))
   })
@@ -52,7 +58,8 @@ function forward(state, route, call, reply) {
 export async function startProxy(cleanup) {
   const server = new grpc.Server()
   cleanup.push(() => server.forceShutdown())
-  let active
+  const pending = new Map()
+  let sequence = 0
   const routes = [
     ['currencyservice', shop.CurrencyService, ['GetSupportedCurrencies', 'Convert']],
     ['paymentservice', shop.PaymentService, ['Charge']]
@@ -61,7 +68,7 @@ export async function startProxy(cleanup) {
     const backend = client(Type, await start(name, cleanup), cleanup)
     const handlers = {}
     for (const method of methods) {
-      handlers[method] = (call, reply) => forward(active, { method, backend }, call, reply)
+      handlers[method] = (call, reply) => forward(pending, { method, backend }, call, reply)
     }
     server.addService(Type.service, handlers)
   }
@@ -73,10 +80,14 @@ export async function startProxy(cleanup) {
     const rpc = client(Type, address(port), cleanup)
     for (const method of methods) clients[method] = rpc[method].bind(rpc)
   }
-  return state => {
-    active = state
-    return (method, body) => new Promise((resolve, reject) =>
-      clients[method](body, { deadline: Date.now() + 150 },
+  return state => (method, body, invocation) => {
+    const key = String(++sequence)
+    const metadata = new grpc.Metadata()
+    metadata.set('invocation', key)
+    pending.set(key, { state, invocation })
+    return new Promise((resolve, reject) =>
+      clients[method](body, metadata, { deadline: Date.now() + 150 },
         (error, data) => error ? reject(error) : resolve(data)))
+      .finally(() => pending.delete(key))
   }
 }

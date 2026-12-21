@@ -5,34 +5,74 @@ const report = JSON.parse(readFileSync(process.argv[2], 'utf8'))
 assert.equal(report.revision, 'cd1cb59f6fce3e2ccf08be7cea743e3784932d73')
 assert.deepEqual(report.methods, ['GetSupportedCurrencies', 'Convert', 'Charge'])
 assert.deepEqual(report.counts, [1, 2, 1])
-assert.equal(report.blocks.length, 30)
-const policies = ['exhaustive', 'random', 'ranked']
-for (let seed = 1; seed <= 10; seed++) {
-  const paired = report.blocks.filter(block => block.seed === seed)
-  assert.deepEqual(paired.map(block => block.policy).sort(), policies)
-  const ids = policy => paired.find(block => block.policy === policy).attempts.map(a => a.id)
-  const systematic = [0, 1, 2, 3, 4, 5]
-  assert.deepEqual(ids('exhaustive'), systematic)
-  assert.deepEqual(ids('random').sort(), systematic)
-  const count = id => report.counts[Math.floor(id / 2)]
-  assert.deepEqual(ids('ranked'), ids('random').sort((a, b) => count(b) - count(a)))
+const shuffles = [
+  '540312', '052341', '140523', '415203', '540312',
+  '234501', '302514', '431025', '312540', '154302'
+]
+const policies = ['ranked', 'random', 'exhaustive']
+const totals = Object.fromEntries(policies.map(name =>
+  [name, { controls: 0, censored: 0, ms: 0, followups: 0 }]))
+
+function elapsed(ms) {
+  assert.ok(Number.isSafeInteger(ms) && ms >= 0, 'invalid elapsed milliseconds')
 }
-for (const policy of policies) {
-  const blocks = report.blocks.filter(block => block.policy === policy)
-  const totals = { controls: 0, censored: 0, ms: 0, followups: 0 }
-  for (const block of blocks) {
-    assert.equal(block.controls, 2)
-    totals.controls += block.controls
-    totals.ms += block.ms
-    totals.censored += Number(block.first === null)
-    totals.followups += block.followups.length
-    const events = block.attempts.filter(a => a.status === 'violation')
-    assert.equal(events.length, block.followups.length)
-    assert.equal(block.first?.attempt ?? 0, block.attempts.indexOf(events[0]) + 1)
-    for (const { status, id } of block.attempts) {
-      assert.ok(['invalid', 'violation', id % 2 ? 'timeout' : 'unavailable'].includes(status))
-      totals[status] = (totals[status] ?? 0) + 1
-    }
+
+function outcome(result, id) {
+  elapsed(result.ms)
+  const expected = id === undefined ? 'healthy' : id % 2 ? 'timeout' : 'unavailable'
+  assert.ok(['invalid', 'violation', expected].includes(result.status))
+  if ('id' in result) assert.equal(result.id, id)
+}
+
+function lowerBound(attempts) {
+  return attempts.reduce((total, a) => total + Math.max(0, a.ms - 0.5), 0)
+}
+
+function timing({ first, attempts, ms }, events) {
+  elapsed(ms)
+  assert.ok(ms >= Math.round(lowerBound(attempts)))
+  if (!events.length) return assert.equal(first, null)
+  elapsed(first.ms)
+  assert.equal(first.attempt, attempts.indexOf(events[0]) + 1)
+  assert.ok(first.ms >= Math.round(lowerBound(attempts.slice(0, first.attempt))))
+  assert.ok(ms - first.ms >= Math.floor(lowerBound(attempts.slice(first.attempt))))
+}
+
+function check(block, ids) {
+  assert.equal(block.controls, 2)
+  assert.deepEqual(block.attempts.map(a => a.id), ids)
+  const stats = totals[block.policy]
+  for (const attempt of block.attempts) {
+    outcome(attempt, attempt.id)
+    stats[attempt.status] = (stats[attempt.status] ?? 0) + 1
   }
-  console.log(policy, totals)
+  const events = block.attempts.filter(a => a.status === 'violation')
+  timing(block, events)
+  assert.ok(Array.isArray(block.followups))
+  assert.equal(block.followups.length, events.length)
+  for (const [index, { id, replay, remove }] of block.followups.entries()) {
+    assert.equal(id, events[index].id)
+    outcome(replay, id)
+    outcome(remove)
+  }
+  stats.controls += block.controls
+  stats.ms += block.ms
+  stats.censored += Number(block.first === null)
+  stats.followups += events.length
 }
+
+assert.ok(Array.isArray(report.blocks))
+assert.equal(report.blocks.length, 30)
+const count = id => report.counts[Math.floor(id / 2)]
+for (const [index, vector] of shuffles.entries()) {
+  const random = Array.from(vector, Number)
+  const ranked = [...random].sort((a, b) => count(b) - count(a))
+  const plan = { random, ranked, exhaustive: [0, 1, 2, 3, 4, 5] }
+  for (let offset = 0; offset < 3; offset++) {
+    const block = report.blocks[index * 3 + offset]
+    assert.equal(block.seed, index + 1)
+    assert.equal(block.policy, policies[(index + offset) % 3])
+    check(block, plan[block.policy])
+  }
+}
+for (const policy of policies) console.log(policy, totals[policy])

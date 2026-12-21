@@ -27,17 +27,30 @@ async function checkout(rpc, fixture) {
 export async function trial(connect, target, delay) {
   const state = { target, delay, calls: [] }
   const fixture = { stock: 2, orders: [], receipts: [] }
+  let current
+  let selected
   try {
-    await checkout(connect(state), fixture)
+    const rpc = connect(state)
+    await checkout(async (method, body) => {
+      current = { method }
+      if (method === target && !selected) {
+        selected = current
+        selected.fault = delay ? 'timeout' : 'unavailable'
+      }
+      return rpc(method, body, current)
+    }, fixture)
     assert.deepEqual(fixture.orders, [5])
     assert.equal(fixture.stock, 0)
     assert.equal(fixture.receipts.length, 1)
     return { status: target ? 'invalid' : 'healthy', calls: state.calls }
   } catch (error) {
+    const invalid = { status: 'invalid', reason: error.message }
+    if (target && (!selected || selected.injected !== selected.fault)) return invalid
     if (error instanceof assert.AssertionError) return { status: 'violation', reason: error.message }
     if (fixture.orders.length || fixture.stock !== 2) return { status: 'violation', reason: 'partial commit' }
-    if (state.hit && delay && state.delayed && error.code === 4) return { status: 'timeout' }
-    if (state.hit && !delay && error.code === 14 && error.details === 'injected') return { status: 'unavailable' }
-    return { status: 'invalid', reason: error.message }
+    if (selected !== current || !selected) return invalid
+    if (delay && error.code === 4) return { status: 'timeout' }
+    if (!delay && error.code === 14 && error.details === 'injected') return { status: 'unavailable' }
+    return invalid
   }
 }

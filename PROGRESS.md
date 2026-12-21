@@ -1,26 +1,26 @@
 # Breakpoint progress
 
-## 21 December 2026, issue #16
+## 21 December 2026, issue #18
 
-Branch feat/boutique-observed adds a healthy-count scheduler and a
-loopback Online Boutique subset. See benchmark/README.md for setup,
-limitations and measured results. The simulation remains separate.
-The protocol was frozen in 689a550 before evaluation.
+Branch feat/boutique-observed, PR #17. The benchmark now checks the
+frozen schedules, timing, censoring and per-violation follow-ups. Each
+injected fault is confirmed on a specific proxy invocation. The six
+reported corruptions and the missed and misattributed faults reproduced
+before the fix. The protocol at 689a550 and measured.json remain intact.
 
-The measurement included 180 injected attempts and 60 block controls
-plus the initial healthy trace. No invalid trials or violations occurred.
-All 30 blocks were censored. Replay and minimization had no candidates.
+The pinned local rerun passed the baseline and 60 controls. Across 180
+attempts there were 90 timeouts, 90 unavailable responses, no invalids
+and no violations. All 30 blocks were censored. See benchmark/README.md
+for elapsed times and limitations. Independent review of the new PR
+head remains pending.
 
 ## Handoff
 
 Run ./verify --fast and ./verify --full through Git Bash. On this Windows
 host Go 1.27.5 is in the adjacent .Breakpoint-go1.27.5 directory. Use
 the project-local .git/tmp for TEMP and TMP, .git/gocache for GOCACHE,
-.git/gopath for GOPATH and GOFLAGS=-p=1. The original recovery test
-timed out under concurrent cold builds. Its thresholds are unchanged.
+.git/gopath for GOPATH and GOFLAGS=-p=1. Keep test thresholds unchanged.
 Run node --test benchmark/benchmark.test.mjs and node benchmark/check.mjs
-benchmark/measured.json. The optional local integration run writes
-artifacts/boutique.json. The upstream checkout is under .git/boutique.
-
-The site and deploy settings are unchanged. Deployment still requires
-the owner's production credentials.
+benchmark/measured.json. Rebuild artifacts/breakpoint.exe before running
+node benchmark/run.mjs and node benchmark/check.mjs artifacts/boutique.json.
+The pinned upstream checkout is under .git/boutique.
