@@ -1,12 +1,26 @@
 # Breakpoint progress
 
-## Current state, 14 December 2026
+## 21 December 2026, issue #16
 
-- The Next.js 16 site in `site/` is on `main` (PR #14). Branch `design/motion-pass` holds the phase 3 review and motion pass.
-- Fixed: the guest reset transaction now runs on transaction-capable postgres-js connections on Neon, and theme state hydrates from stable server snapshots, which removes React hydration error #418 on the dashboard.
-- Added: a fault reduction hero figure from the seed 1234 run with a scan sweep, metric count-ups, staggered card entrances, dependency graph edges drawing in, scroll reveal of scenarios, accent gradients, glass and grain. All motion respects `prefers-reduced-motion`.
-- Local gate on 14 December 2026: site lint, typecheck, 11 Vitest tests and production build pass. A Playwright crawl of every app route in dark and light at 1440 and 390 px shows no console errors and no horizontal overflow. Go steps of `./verify` need CI because Go is not installed locally.
+Branch feat/boutique-observed adds a healthy-count scheduler and a
+loopback Online Boutique subset. See benchmark/README.md for setup,
+limitations and measured results. The simulation remains separate.
+The protocol was frozen in 689a550 before evaluation.
 
-## Next
+The measurement included 180 injected attempts and 60 block controls
+plus the initial healthy trace. No invalid trials or violations occurred.
+All 30 blocks were censored. Replay and minimization had no candidates.
 
-- Supply production Neon/OpenAI/OAuth secrets at deploy time.
+## Handoff
+
+Run ./verify --fast and ./verify --full through Git Bash. On this Windows
+host Go 1.27.5 is in the adjacent .Breakpoint-go1.27.5 directory. Use
+the project-local .git/tmp for TEMP and TMP, .git/gocache for GOCACHE,
+.git/gopath for GOPATH and GOFLAGS=-p=1. The original recovery test
+timed out under concurrent cold builds. Its thresholds are unchanged.
+Run node --test benchmark/benchmark.test.mjs and node benchmark/check.mjs
+benchmark/measured.json. The optional local integration run writes
+artifacts/boutique.json. The upstream checkout is under .git/boutique.
+
+The site and deploy settings are unchanged. Deployment still requires
+the owner's production credentials.
