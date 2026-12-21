@@ -1,12 +1,26 @@
 # Breakpoint progress
 
-## Current state, 14 December 2026
+## 21 December 2026, issue #18
 
-- The Next.js 16 site in `site/` is on `main` (PR #14). Branch `design/motion-pass` holds the phase 3 review and motion pass.
-- Fixed: the guest reset transaction now runs on transaction-capable postgres-js connections on Neon, and theme state hydrates from stable server snapshots, which removes React hydration error #418 on the dashboard.
-- Added: a fault reduction hero figure from the seed 1234 run with a scan sweep, metric count-ups, staggered card entrances, dependency graph edges drawing in, scroll reveal of scenarios, accent gradients, glass and grain. All motion respects `prefers-reduced-motion`.
-- Local gate on 14 December 2026: site lint, typecheck, 11 Vitest tests and production build pass. A Playwright crawl of every app route in dark and light at 1440 and 390 px shows no console errors and no horizontal overflow. Go steps of `./verify` need CI because Go is not installed locally.
+Branch feat/boutique-observed, PR #17. The benchmark now checks the
+frozen schedules, timing, censoring and per-violation follow-ups. Each
+injected fault is confirmed on a specific proxy invocation. The six
+reported corruptions and the missed and misattributed faults reproduced
+before the fix. The protocol at 689a550 and measured.json remain intact.
 
-## Next
+The pinned local rerun passed the baseline and 60 controls. Across 180
+attempts there were 90 timeouts, 90 unavailable responses, no invalids
+and no violations. All 30 blocks were censored. See benchmark/README.md
+for elapsed times and limitations. Independent review of the new PR
+head remains pending.
 
-- Supply production Neon/OpenAI/OAuth secrets at deploy time.
+## Handoff
+
+Run ./verify --fast and ./verify --full through Git Bash. On this Windows
+host Go 1.27.5 is in the adjacent .Breakpoint-go1.27.5 directory. Use
+the project-local .git/tmp for TEMP and TMP, .git/gocache for GOCACHE,
+.git/gopath for GOPATH and GOFLAGS=-p=1. Keep test thresholds unchanged.
+Run node --test benchmark/benchmark.test.mjs and node benchmark/check.mjs
+benchmark/measured.json. Rebuild artifacts/breakpoint.exe before running
+node benchmark/run.mjs and node benchmark/check.mjs artifacts/boutique.json.
+The pinned upstream checkout is under .git/boutique.

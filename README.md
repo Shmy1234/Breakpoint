@@ -13,9 +13,13 @@ Built by [Sahil Regonda](https://github.com/Shmy1234) | Go 1.23+ | Standard libr
 
 **Walkthrough video:** [watch the two-minute demo](docs/media/walkthrough.mp4). It walks through the real app, the key code and the measured results, with music, sound effects and burned-in captions. An [SRT copy](docs/media/walkthrough.srt) and the [image credits](docs/media/walkthrough-credits.md) are alongside.
 
+## Local Online Boutique benchmark
+
+A separate [loopback experiment](benchmark/README.md) compared healthy-call frequency, seeded random order and systematic enumeration on the upstream currency and mock payment services. All 180 injected attempts produced expected interruptions. All 60 paired controls passed. No policy found a business assertion failure within six attempts per run, so these measurements show no discovery advantage.
+
 ## Headline Performance & Verification Metrics
 
-All reliability results are **simulated**, using the bundled checkout fixture with deliberately planted bugs. Ranking uses fixture-specific hints; these results do not establish an advantage on real services.
+The following table reports **simulated** results, using the bundled checkout fixture with deliberately planted bugs. Ranking uses fixture-specific hints; these results do not establish an advantage on real services.
 
 | Evidence | Result | Provenance and reproduction |
 | --- | --- | --- |
