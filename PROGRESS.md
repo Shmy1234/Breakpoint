@@ -1,26 +1,47 @@
 # Breakpoint progress
 
-## 21 December 2026, issue #18
+## 21 December 2026, issue #23
 
-Branch feat/boutique-observed, PR #17. The benchmark now checks the
-frozen schedules, timing, censoring and per-violation follow-ups. Each
-injected fault is confirmed on a specific proxy invocation. The six
-reported corruptions and the missed and misattributed faults reproduced
-before the fix. The protocol at 689a550 and measured.json remain intact.
+Baseline fast passed at 20261222T032220Z. A protected row with extra
+after.tag, matching replay, stats and digest counted as minimal. Missing
+calls passed as invalid. A worker exiting after recording a charge could
+produce a successful replay. Exact observations and effects now precede
+classification. Worker exits abort through recovery unless the worker
+acknowledges shutdown and exits cleanly.
 
-The pinned local rerun passed the baseline and 60 controls. Across 180
-attempts there were 90 timeouts, 90 unavailable responses, no invalids
-and no violations. All 30 blocks were censored. See benchmark/README.md
-for elapsed times and limitations. Independent review of the new PR
-head remains pending.
+All 34 Node tests passed. Both published and fresh durable reports
+checked. The independent audit matched schedules, timing and totals
+across 96 attempts per mode, 53 rejections and 43 losses each, zero
+invalids. Protected had no violations and passed overlapping recovery.
+All 18 diagnostic failures repeated and cleared on removal. Separate
+replays confirmed IDs 3 and 4 in both modes. Synthetic checkout only.
+Keep PR #20 open for re-review. Protocol and published data unchanged.
+
+## 21 December 2026, issue #22
+
+PR #20 remains on feat/durable-checkout-19. Baseline fast 20261222T022422Z
+counted a production crash as a timeout. With a controlled 650 ms delay
+after persistence, the old worker timed out for both exit 3 and exit 2.
+Closing worker stdout before teardown preserved the crash and rejected
+exit 2. Close errors return 2. The 500 ms response deadline, latency
+timeout, ledger sync, process cleanup and recovery assertions are unchanged.
+All five report tests passed after targeting the strategy row in the README.
+
+## 21 December 2026, issue #19
+
+Branch feat/durable-checkout-19. See [local checkout](benchmark/durable/README.md)
+for the frozen protocol, CLI, raw observations, timing and limits. The
+historical benchmark is unchanged apart from a documentation link.
+All 24 historical and five new Node tests passed. Both published reports
+checked. Protected recovery passed even with overlapping submissions.
+Diagnostic IDs 3 and 4 produced duplicate payments. All 18 occurrences
+replayed and cleared on removal. No upstream conclusion.
 
 ## Handoff
 
-Run ./verify --fast and ./verify --full through Git Bash. On this Windows
-host Go 1.27.5 is in the adjacent .Breakpoint-go1.27.5 directory. Use
-the project-local .git/tmp for TEMP and TMP, .git/gocache for GOCACHE,
-.git/gopath for GOPATH and GOFLAGS=-p=1. Keep test thresholds unchanged.
-Run node --test benchmark/benchmark.test.mjs and node benchmark/check.mjs
-benchmark/measured.json. Rebuild artifacts/breakpoint.exe before running
-node benchmark/run.mjs and node benchmark/check.mjs artifacts/boutique.json.
-The pinned upstream checkout is under .git/boutique.
+Use Git Bash ./verify --fast and ./verify --full. Go 1.27.5 is in the
+adjacent .Breakpoint-go1.27.5/bin. Use the Windows user Temp directory for TEMP and TMP,
+.git/gocache for GOCACHE, .git/gopath for GOPATH and GOFLAGS=-p=1.
+Use GOPROXY=off, GOTOOLCHAIN=local and Node 26.13.1. Rebuild artifacts/breakpoint.exe before a new run.
+The durable CLI needs no upstream setup. The historical benchmark
+uses .git/boutique. Leave timing thresholds unchanged.

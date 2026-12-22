@@ -9,7 +9,14 @@ import (
 
 func TestMain(m *testing.M) {
 	if len(os.Args) > 2 && os.Args[1] == "worker" {
-		os.Exit(Worker(os.Args[2], os.Stdin, os.Stdout))
+		code := WorkerProcess(os.Args[2], os.Stdin, os.Stdout)
+		if code == crashExitCode && len(os.Args) == 4 {
+			time.Sleep(650 * time.Millisecond)
+			if os.Args[3] == "unexpected" {
+				code = 2
+			}
+		}
+		os.Exit(code)
 	}
 	os.Exit(m.Run())
 }
