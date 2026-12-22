@@ -1,5 +1,25 @@
 # Breakpoint progress
 
+## 22 December 2026 UTC, issue #24
+
+Untouched fast passed at 20261222T044159Z on 7e42387. From a fresh
+git archive in Windows Temp, Go 1.27.5 built the CLI with GOPROXY=off.
+Demo exited 0. Headless Edge offline opened the generated file, selected
+the stock case, stepped 8/3/2/1 and filtered 20/6/20 including reset.
+The command matched campaign.Failures[0].Command. Raw experiment 1
+listed gadget and gizmo. Quantity zero exited 2. Separate replay of
+o3:gizmo:2 exited 1 with gizmo stock -1 and stock-never-negative.
+
+Node 26.13.1 passed all 49 report and benchmark tests. Static checks
+passed on both HTML files including 37 modeled contrast pairs. Both
+frozen benchmark JSON checks passed. Counting duplicate payments in
+after.payments independently yielded 2 reference, 5 ranked, 11 random
+and 0 systematic hits, only IDs 3 and 4. Protected had none. No new
+timing run. The previous report audit recorded 15 passing Node tests,
+zero axe violations, no overflow or page errors at 1440 and 375 px
+on the earlier dark/light design. That audit was not repeated here.
+
+
 ## 21 December 2026, issue #23
 
 Baseline fast passed at 20261222T032220Z. A protected row with extra

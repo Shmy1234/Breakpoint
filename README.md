@@ -1,35 +1,55 @@
 # Breakpoint | Make reliability failures small enough to explain
 
-**A fault is useful only when it breaks a business invariant and survives reproduction.**  
-**Breakpoint ranks trace-derived experiments, minimizes each failure, and verifies its replay before reporting it.**
+A checkout can succeed twice and still be wrong. Breakpoint injects faults into a seeded checkout, shrinks a failing workload and replays it against the same business rule.
 
 Built by [Sahil Regonda](https://github.com/Shmy1234) | Go 1.23+ | Standard library only | Seeded in-process simulation | Offline HTML + JSON evidence
 
 ![Breakpoint report with the incident chronology, the checkout dependency graph and the implicated orders to inventory edge highlighted](docs/images/report-desktop-dark.png)
 
-## In short
+## Reproduce a stock failure offline
 
-*Automated distributed systems debugging.* I built Breakpoint, a debugging tool with a Go engine that introduces failures into a checkout system and generates reproducible test cases. It reduced an eight-order failure to a single order and a delayed service call. In twenty simulated runs, my fault-ranking approach found a failure every time and needed about half as many experiments on average as random selection among successful runs.
+Use Go 1.23+ and a JavaScript-enabled browser. From the repository root in Bash or Git Bash, build the standard-library CLI. The demo needs no services, credentials or package install.
+
+```sh
+go build -o breakpoint.exe ./cmd/breakpoint
+./breakpoint.exe demo -no-open
+```
+
+Open `artifacts/demo/index.html` directly, or try the [checked-in report](demo/index.html). Select **stock-never-negative** in the chronology. The highlighted orders-to-inventory call reserves stock, loses its reply and runs again on retry. Under **Fault reduction replay**, use **Next step** to follow 8, 3, 2 and 1 orders. **Violations only** leaves 6 of 20 experiments across three invariants.
+
+Check the adjacent `evidence.json`. The first entry in `campaign.Search.Experiments` reports negative stock for both gadget and gizmo. The reducer preserves the invariant, so the first failure's original detail names gadget while `campaign.Failures[0].Minimal` keeps only two units of gizmo in order o3. Try an invalid quantity, then run the corrected command separately.
+
+```sh
+./breakpoint.exe replay -seed 1234 -faults 'orders>inventory:latency' -orders o3:gizmo:0
+./breakpoint.exe replay -seed 1234 -faults 'orders>inventory:latency' -orders o3:gizmo:2
+```
+
+Zero gives `quantity must be a positive integer` (exit 2). The retry prints `stock gizmo=-1` and `VIOLATION stock-never-negative` (exit 1 confirms reproduction). Check `echo $?` immediately after each command. Demo exits 0 on successful reporting. The browser plays recorded steps. The CLI reruns the simulation.
 
 **Walkthrough video:** [watch the two-minute demo](docs/media/walkthrough.mp4). It walks through the real app, the key code and the measured results, with music, sound effects and burned-in captions. An [SRT copy](docs/media/walkthrough.srt) and the [image credits](docs/media/walkthrough-credits.md) are alongside.
 
-## Local Online Boutique benchmark
+## Where random found more failures
 
-A separate [loopback experiment](benchmark/README.md) compared healthy-call frequency, seeded random order and systematic enumeration on the upstream currency and mock payment services. All 180 injected attempts produced expected interruptions. All 60 paired controls passed. No policy found a business assertion failure within six attempts per run, so these measurements show no discovery advantage.
+The [synthetic SQLite checkout](benchmark/durable/README.md) restarts a loopback worker and retries the same request. With payment deduplication deliberately disabled, a lost charge reply (ID 3) or rejected fulfillment (ID 4) left a payment without an order. Retry produced two 500-cent payments for one order.
 
-## Headline Performance & Verification Metrics
+Each mode had one six-fault reference run. For each of ten seeds, each policy then tried **three of six** faults, continuing after a hit. Each reference failure found in a block counts as a hit and each omitted failure as a miss. A block with no discovery is censored at three attempts.
 
-The following table reports **simulated** results, using the bundled checkout fixture with deliberately planted bugs. Ranking uses fixture-specific hints; these results do not establish an advantage on real services.
+| Diagnostic policy | Hits | Misses | Censored blocks |
+| --- | ---: | ---: | ---: |
+| Ranked | 5 | 15 | 5/10 |
+| Random | 11 | 9 | 1/10 |
+| Systematic | 0 | 20 | 10/10 |
 
-| Evidence | Result | Provenance and reproduction |
-| --- | --- | --- |
-| Seeded library | 6 ranked runs, 120 experiments | [Run index](site/data/runs/index.json) |
-| Five experiments per seed | Ranked found failures in 20/20 seeds vs 19/20 for random. Mean experiments to first failure among successful runs were 1.00 and 2.21 respectively. | [Comparison data](site/data/runs/ranked-seed-1234-b20.json) |
-| Ranked campaign, seed 1234 | 3 distinct invariant failures in 20 experiments; first failing experiment 1 of 20 | Simulated, replay-verified; `sh scripts/results.sh` |
-| Minimized reproductions | Every case: 8 orders to 1 order with 1 fault | Simulated, replay-verified; `sh scripts/results.sh` |
-| Reduction replay for stock failure | 8, 3, 2, 1 orders; retained `orders > inventory` latency fault | Simulated recorded reductions; `go run ./cmd/breakpoint demo` |
-| Report checks | 15 Node tests passed; 37 declared color pairs checked | Measured test result and modeled color contrast, respectively; [verification record](PROGRESS.md) |
-| Recorded browser audit | 0 axe violations, 0 horizontal overflow, no page errors at 1440 px and 375 px, previous dark/light design | Measured historical checks; [verification scope](PROGRESS.md) |
+Frequency ranking spent two slots on quotes. Systematic order stopped at IDs 0 through 2. Random reached both failure IDs more often overall. Including the two reference hits, **18 observations represent two fault cases**. All repeated and cleared when the fault was removed. With unique payment keys, the protected reference found no violations, so all 30 partial blocks were censored with zero reference misses. Overlapping retries passed with serialized writes. These [records](benchmark/durable/measured.json) cover one synthetic catalogue.
+
+## Other execution modes
+
+- [Live CLI](docs/release.md) runs bundled payments or inventory child processes and checks a local ledger after a crash or timeout.
+- The [Online Boutique experiment](benchmark/README.md) ran upstream currency and mock payment services locally after setup. All 180 injections interrupted calls as expected and all 60 paired controls passed. All 30 six-attempt blocks were censored. No policy demonstrated an advantage.
+
+## Seeded simulation
+
+The bundled checkout has deliberately planted bugs. The [six-run library](site/data/runs/index.json) and [seed 1234 campaign](site/data/runs/ranked-seed-1234-b20.json) use the simulator.
 
 Default discovery uses seed 1234, 8 orders and runs 20 of the 20 budgeted experiments. Baselines use seeds 1 through 20, 8 orders per seed and 5 experiments per strategy per seed.
 
@@ -46,7 +66,9 @@ Ranking uses hints about the same fixture's invariant owners and planted bugs. T
 Reproduce every campaign and comparison figure above with `sh scripts/results.sh` (PowerShell: `powershell -File scripts/results.ps1`). These regenerate ignored `artifacts/demo/index.html`, `evidence.json` and `results.md`. Compare directly with `go run ./cmd/breakpoint compare -repeats 20 -budget 5`. Source snapshots: [JSON evidence](demo/evidence.json), [results](demo/results.md), and [walkthrough notes](docs/video-notes.md).
 
 
-## Key Engineering Highlights & Tradeoffs
+## How the simulation works
+
+[Filibuster](docs/upstream-audit.md) tracks call-path positions with an execution index. Breakpoint targets a caller-to-callee edge, so the same edge reached by two different paths shares a fault selector.
 
 - **Report only reproducible failures.** Delta debugging removes orders and faults while preserving the same violated invariant. Each minimized scenario is replayed from its seed before it enters the evidence bundle.
 - **Rank with trace structure and business ownership.** Mutation flags, invariant-owner hints and call count prioritize internal dependency edges. This makes the heuristic explainable, but the fixture-specific hints limit conclusions about general search performance.
@@ -107,25 +129,9 @@ With no `DATABASE_URL` the site uses an embedded PGlite database under `site/.lo
 
 </details>
 
-## 60-Second Interactive Demo
+## Report and CLI
 
-Requires Go 1.23+. From the repository root:
-
-```sh
-go run ./cmd/breakpoint demo
-```
-
-The command writes `artifacts/demo/index.html`, `evidence.json` and `results.md`, then opens the report. Use `-no-open` in a headless environment. For a zero-install preview, open the checked-in [demo/index.html](demo/index.html) directly; a Go test checks byte parity with fresh output.
-
-1. Read the incident chronology and campaign evidence, then highlight `inventory` in the dependency graph and accessible table.
-2. Select `stock-never-negative` in the chronology to open its reproduction and highlight its edge, then play or scrub **Fault reduction replay** through 8, 3, 2, 1 orders. Compare the retained order's original and minimized traces.
-3. Filter **Violations only**, then copy a reproduction. This stock failure replay confirms the violation:
-
-```sh
-go run ./cmd/breakpoint replay -seed 1234 -faults 'orders>inventory:latency' -orders o3:gizmo:2
-```
-
-Replay exit code **1** confirms the invariant failure. Discovery/demo exit **0** after successful reporting; exit **2** indicates invalid input or an operational error.
+Run `go run ./cmd/breakpoint demo` to open the report automatically. The output directory also includes `results.md`.
 
 <details>
 <summary>Reproduction drawer, mobile layout and dependency graph</summary>
@@ -165,7 +171,7 @@ node --test scripts/check-report.test.mjs scripts/report-interactions.test.mjs
 
 Go and Python are required by the verifier; Node is required by the report harness. Fast verification checks documentation, hygiene, gofmt, vet and Go tests. Full verification also checks branch diff and commit policy.
 
-The report harness checks inline script/source parity, accessibility structure, exact README metric/protocol parity and **37 declared color pairs** (modeled contrast). The recorded Node suite has **15 tests**, **0 failures**. Go tests include fresh-demo byte parity and accepted reduction coverage; use `go test -json ./...` to enumerate the current Go test count. Browser results in [PROGRESS.md](PROGRESS.md) are historical measured checks, not a full accessibility certification.
+The harness checks script parity, accessibility structure, README metrics and modeled color contrast. Go tests check fresh-demo byte parity and accepted reductions. See [verification results](PROGRESS.md).
 
 ## Scope & Limitations
 
