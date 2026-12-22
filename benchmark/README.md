@@ -106,3 +106,6 @@ responses, zero invalid attempts and zero violations. Search totals were
 that include local RPC and scheduling overhead. All 30 blocks remained
 censored, with no follow-ups and no evidence of a discovery advantage.
 The original measured.json and protocol are unchanged.
+
+For the separate synthetic retry and restart experiment, see the
+[durable checkout CLI](durable/README.md).
