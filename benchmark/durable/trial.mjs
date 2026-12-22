@@ -20,10 +20,10 @@ function observe(path) {
   }
 }
 
-function post(port, method, value) {
+function post(port, method, value, signal) {
   return new Promise((resolve, reject) => {
     const path = '/' + method + '/cart-19/' + value
-    const req = request({ host: '127.0.0.1', port, path, method: 'POST', agent: false }, res => {
+    const req = request({ host: '127.0.0.1', port, path, signal, method: 'POST', agent: false }, res => {
       let body = ''
       res.on('data', data => { body += data })
       res.on('error', reject)
@@ -39,10 +39,11 @@ function post(port, method, value) {
   })
 }
 
-async function submit(port, calls = []) {
+async function submit(port, signal, calls = []) {
   const call = (method, value) => {
+    signal.throwIfAborted()
     calls.push(method)
-    return post(port, method, value)
+    return post(port, method, value, signal)
   }
   try {
     const total = await call('quote', 0) + await call('quote', 1)
@@ -57,14 +58,27 @@ async function submit(port, calls = []) {
 async function session(path, mode, id, race, run) {
   const worker = fork(new URL('./worker.mjs', import.meta.url), [path, mode, String(id ?? -1), String(race)],
     { execArgv: [] })
+  const controller = new AbortController()
+  const { signal } = controller
+  const closed = new Promise(resolve => worker.once('close', resolve))
   const exit = once(worker, 'exit')
+  const unexpected = exit.then(() => { throw new Error('worker exited unexpectedly') })
   try {
-    const [port] = await Promise.race([once(worker, 'message', { signal: AbortSignal.timeout(30000) }),
-      exit.then(() => { throw new Error('worker exited before listening') })])
-    return await run(port)
+    const listening = once(worker, 'message', { signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]) })
+    const [port] = await Promise.race([listening, unexpected])
+    const result = await Promise.race([run(port, signal), unexpected])
+    const stopped = once(worker, 'message', { signal })
+    worker.send('stop', error => {
+      if (error) worker.kill()
+    })
+    const [reply] = await Promise.race([stopped, unexpected])
+    const [code] = await exit
+    if (reply !== 'stopped' || code !== 0) throw new Error('worker exited during teardown')
+    return result
   } finally {
+    controller.abort()
     worker.kill()
-    await exit
+    await closed
   }
 }
 
@@ -75,11 +89,11 @@ export async function trial(mode, id, race = false) {
   const calls = []
   let row
   try {
-    const result = await session(path, mode, id, false, port => submit(port, calls))
+    const result = await session(path, mode, id, false, (port, signal) => submit(port, signal, calls))
     const { effects: before, events } = observe(path)
-    const retries = await session(path, mode, null, race, async port => {
-      const pair = race ? await Promise.all([submit(port), submit(port)]) : []
-      return [...pair, await submit(port)]
+    const retries = await session(path, mode, null, race, async (port, signal) => {
+      const pair = race ? await Promise.all([submit(port, signal), submit(port, signal)]) : []
+      return [...pair, await submit(port, signal)]
     })
     const { effects: after } = observe(path)
     row = { id, calls, events, result, before, retries, after }

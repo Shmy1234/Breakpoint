@@ -66,3 +66,6 @@ function respond(req, res) {
 const server = createServer(respond)
 server.listen(0, '127.0.0.1', () => process.send(server.address().port))
 process.on('disconnect', () => process.exit(0))
+process.once('message', command => {
+  if (command === 'stop') process.send('stopped', () => process.exit(0))
+})

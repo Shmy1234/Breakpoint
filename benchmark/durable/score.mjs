@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { resolve } from 'node:path'
-import { classify, sequence } from './oracle.mjs'
+import { classify, observationOf, sequence } from './oracle.mjs'
 
 const shuffles = ['540312', '052341', '140523', '415203', '540312',
   '234501', '302514', '431025', '312540', '154302']
@@ -34,16 +34,7 @@ export function plans(calls, live = false) {
 export function checkTrial(row, id, race = false) {
   assert.equal(row.id, id)
   assert.ok(Number.isSafeInteger(row.us) && row.us > 0)
-  for (const state of [row.before, row.after]) {
-    for (const table of [state.payments, state.orders]) {
-      assert.ok(Array.isArray(table))
-      for (const pair of table) {
-        assert.ok(Array.isArray(pair) && pair.length === 2 && typeof pair[0] === 'string' && Number.isInteger(pair[1]))
-      }
-    }
-    assert.ok(Array.isArray(state.stock) && state.stock.every(Number.isInteger))
-  }
-  assert.equal(row.status, classify(row, race))
+  assert.equal(row.status, classify(observationOf(row), race))
   if (id === null || race) assert.equal(row.status, 'pass')
 }
 
@@ -68,13 +59,16 @@ export function check(report) {
     checkTrial(start, null)
     checkTrial(end, null)
     assert.equal(blocks.length, schedule.length)
-    const reference = blocks[0].rows.filter(violation).map(row => row.id)
     for (const [i, block] of blocks.entries()) {
-      const { seed, policy, ids } = schedule[i]
-      assert.equal(block.seed, seed)
-      assert.equal(block.policy, policy)
+      const { ids } = schedule[i]
       assert.deepEqual(block.rows.map(row => row.id), ids)
       block.rows.forEach((row, j) => checkTrial(row, ids[j]))
+    }
+    const reference = blocks[0].rows.filter(violation).map(row => row.id)
+    for (const [i, block] of blocks.entries()) {
+      const { seed, policy } = schedule[i]
+      assert.equal(block.seed, seed)
+      assert.equal(block.policy, policy)
       assert.deepEqual(block.stats, score(block.rows, reference))
       const failures = block.rows.filter(violation)
       assert.equal(block.followups.length, failures.length)
