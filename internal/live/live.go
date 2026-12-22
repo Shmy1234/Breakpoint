@@ -320,6 +320,14 @@ func Minimize(cfg Config) (Minimal, error) {
 	return Minimal{Service: cfg.Service, Timeout: cfg.Timeout, Orders: orders, Fault: cfg.Fault, Target: cfg.Target, Result: result}, nil
 }
 
+func WorkerProcess(ledger string, in io.Reader, out io.WriteCloser) int {
+	code := Worker(ledger, in, out)
+	if err := out.Close(); err != nil {
+		return 2
+	}
+	return code
+}
+
 func Worker(ledger string, in io.Reader, out io.Writer) int {
 	file, err := os.OpenFile(ledger, os.O_APPEND|os.O_WRONLY, 0o600)
 	if err != nil {

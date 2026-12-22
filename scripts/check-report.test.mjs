@@ -40,7 +40,10 @@ test('README metrics, protocol and reductions agree with simulated evidence', ()
   checkReadmeMetrics(readme, evidence);
   const [entry] = evidence.comparison;
   const count = entry.Found + '/' + entry.Seeds;
-  assert.throws(() => checkReadmeMetrics(readme.replace(count, '0/' + entry.Seeds), evidence), /comparison metrics/);
+  const prefix = '| ' + entry.Strategy + ' | ';
+  const changed = readme.replace(prefix + count + ' |', prefix + '0/' + entry.Seeds + ' |');
+  assert.notEqual(changed, readme);
+  assert.throws(() => checkReadmeMetrics(changed, evidence), /comparison metrics/);
   assert.throws(() => checkReadmeMetrics(readme, { ...evidence, kind: 'measured' }), /labeled simulated/);
   assert.throws(() => checkReadmeMetrics(readme.replace('budgeted experiments', 'experiments'), evidence), /discovery protocol/);
   assert.throws(() => checkReadmeMetrics(readme.replace('fault **in simulation**', 'faults'), evidence), /minimized case/);
